@@ -8,11 +8,13 @@ sealed class Dictation : IDisposable {
     class Part {public string Text;public int Start,Length;public bool Learned;}
     readonly List<Part> parts=new List<Part>();
     readonly bool commands;
+    readonly string language;
     readonly MemoryStream audio;
     int start;
     bool overflow;
     readonly int limit,workers;
-    public Dictation(bool refine,bool voice,int seconds=120,int threads=0){
+    public Dictation(bool refine,bool voice,int seconds=120,int threads=0,string code="en"){
+        language=LanguageSupport.Normalize(code);
         limit=seconds*32000;workers=threads;
         commands=voice;
         if(refine)audio=new MemoryStream();
@@ -27,10 +29,10 @@ sealed class Dictation : IDisposable {
         var p=new Part{Learned=learned,Text=raw.Trim(),Start=start,Length=end-start};start=end;
         if(p.Text=="")return "";
         if(commands){
-            switch(p.Text.ToLowerInvariant()){
-                case "new line":p.Text="\r\n";break;
-                case "new paragraph":p.Text="\r\n\r\n";break;
-                case "scratch that":
+            switch(LanguageSupport.Command(p.Text,language)){
+                case LanguageSupport.Edit.Line:p.Text="\r\n";break;
+                case LanguageSupport.Edit.Paragraph:p.Text="\r\n\r\n";break;
+                case LanguageSupport.Edit.Undo:
                     if(parts.Count==0)return "Nothing to undo";
                     parts.RemoveAt(parts.Count-1);return "Last phrase removed";
             }
@@ -67,7 +69,7 @@ sealed class Dictation : IDisposable {
                         byte[] pcm=audio.GetBuffer();
                         for(int n=0;n<count;n++)samples[n]=BitConverter.ToInt16(pcm,part.Start+n*2)/32768f;
                         if(size>count)Array.Clear(samples,count,size-count);
-                        string revised=engine.Run(samples,"en",false,size);
+                        string revised=engine.Run(samples,language,false,size);
                         if(!string.IsNullOrWhiteSpace(revised))text=revised;
                         else warning="Used live text for an empty Whisper result.";
                     }catch(Exception){refine=false;warning="Whisper unavailable. Kept the live text for remaining phrases.";}

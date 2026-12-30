@@ -79,7 +79,7 @@ partial class StenoFox {
     SafetyText safety;
     bool faultShown,pointDirty;
     readonly System.Diagnostics.Stopwatch lastPoint=new System.Diagnostics.Stopwatch();
-    string pendingId;
+    string pendingId,pendingLanguage="en";
     void RecoveryError(Exception error){
         if(faultShown)return;
         faultShown=true;Notice("Recovery write failed. Copy your text before closing. "+error.Message);
@@ -91,7 +91,7 @@ partial class StenoFox {
         string text=safety.Value;
         try{
             if(text.Length==0)archive.ClearPoint(dictation.Id,"Interrupted");
-            else archive.Checkpoint(new Entry{Id=dictation.Id,When=dictation.When,Language="en",Title=ShortTitle(text),Source=text},"Interrupted");
+            else archive.Checkpoint(new Entry{Id=dictation.Id,When=dictation.When,Language=dictation.Language,Title=ShortTitle(text),Source=text},"Interrupted");
             pointDirty=false;
         }catch(Exception e){RecoveryError(e);}
     }
@@ -103,7 +103,7 @@ partial class StenoFox {
         if(pendingId==null)return;
         try{
             if(text=="")archive.ClearPoint(pendingId,"Draft");
-            else archive.Checkpoint(new Entry{Id=pendingId,Title=ShortTitle(text),Language="en",Source=text},"Draft");
+            else archive.Checkpoint(new Entry{Id=pendingId,Title=ShortTitle(text),Language=pendingLanguage,Source=text},"Draft");
         }catch(Exception e){RecoveryError(e);}
     }
     void OpenRecovery(){

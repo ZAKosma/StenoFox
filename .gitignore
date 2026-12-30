@@ -5,6 +5,7 @@
 *.bin
 *.zip
 model/
+model-it/
 vosk-model-spk-0.4/
 bin/
 obj/

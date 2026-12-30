@@ -19,7 +19,7 @@ partial class StenoFox {
         ReleaseDecoder();dialog=true;Hide();
         try{
             if(live){using(var f=new Desk(archive,opts,true))f.ShowDialog();}
-            else{using(var f=new History(archive,opts.Mic))f.ShowDialog();}
+            else{using(var f=new History(archive,opts.Mic,opts.DictationCode))f.ShowDialog();}
         }
         catch(Exception e){MessageBox.Show(e.Message,"StenoFox");}
         finally{personal=null;dialog=false;Place();}

@@ -48,7 +48,7 @@ sealed partial class Settings:OwnedForm {
     volatile int peak;
     WaveInEvent input;
     readonly CheckBox refine=new CheckBox(),commands=new CheckBox();
-    ComboBox key,mode,mic,output,profile,pause,view,idle;
+    ComboBox key,mode,mic,output,profile,pause,view,idle,dictationLanguage;
     TextBox rules;
     ComboBox lines,size;
     readonly CheckBox reviewFirst=new CheckBox(),history=new CheckBox(),startup=new CheckBox();
@@ -78,7 +78,7 @@ sealed partial class Settings:OwnedForm {
         Add(pages[n],new Label{Text=name,ForeColor=muted},0,y+3,149,26);
         Add(pages[n],c,150,y,330,30);return c;
     }
-    public Settings(Options current,bool first,Func<Options,bool> callback,Action<string> trainer=null){
+    public Settings(Options current,bool first,Func<Options,bool> callback,Action<string,string> trainer=null){
         Own(timer);value=current;wizard=first;apply=callback;
         Text=first?"Welcome to StenoFox":"StenoFox  /  Preferences";
         StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedDialog;
@@ -108,7 +108,8 @@ sealed partial class Settings:OwnedForm {
         Add(pages[0],refine,0,124,480,30);Add(pages[0],commands,0,156,480,30);
         output.SelectedIndexChanged+=delegate{Hint();};
         note.ForeColor=mint;Add(pages[0],note,0,193,480,46);Hint();
-        LabelAt(pages[0],"“New line” and “new paragraph” send Enter. Avoid chat boxes. “Scratch that” removes the last pending phrase or break.",241);
+        dictationLanguage=Choice(0,"Spoken language",241,current.DictationCode=="it"?1:0,"English","Italiano (Italian)");
+        dictationLanguage.SelectedIndexChanged+=delegate{CommandHint();};CommandHint();
         if(!devices.Contains(current.Mic))devices.Add(current.Mic);
         var labels=devices.ToArray();if(!Options.Devices().Contains(current.Mic))labels[labels.Length-1]+=" (offline)";labels[0]="Windows default";
         mic=Choice(1,"Input",0,devices.IndexOf(current.Mic),labels);
@@ -126,7 +127,7 @@ sealed partial class Settings:OwnedForm {
         Style(train,"Teach a pronunciation",false);
         Add(pages[1],train,0,229,205,40);
         train.Enabled=trainer!=null;
-        train.Click+=delegate{StopTest();if(trainer!=null)trainer(devices[mic.SelectedIndex]);};
+        train.Click+=delegate{StopTest();if(trainer!=null)trainer(devices[mic.SelectedIndex],dictationLanguage.SelectedIndex==1?"it":"en");};
         Add(pages[1],new Label{Text=trainer==null?"Finish setup to start teaching names and phrases.":"Train short names and terms using the selected microphone.",ForeColor=muted},218,226,260,62);
         view=Choice(2,"While recording",0,current.Compact?1:0,"Expanding transcript","Compact waveform");
         idle=Choice(2,"When idle",43,current.HideIdle?1:0,"Keep bar visible","Hide in tray");
@@ -161,6 +162,7 @@ sealed partial class Settings:OwnedForm {
         AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
         Go(0);
     }
+    void CommandHint(){commands.Text=dictationLanguage.SelectedIndex==1?"Voice editing · a capo / nuovo paragrafo / cancella ultima frase":"Voice editing · new line / new paragraph / scratch that";}
     void Hint(){
         output.Enabled=mode.SelectedIndex==0;
         refine.Enabled=commands.Enabled=!output.Enabled||output.SelectedIndex==1||(!wizard&&clickBuffer!=null&&clickBuffer.Checked);
@@ -197,7 +199,7 @@ sealed partial class Settings:OwnedForm {
         var o=value.Copy();
         o.PreviewLines=int.Parse(lines.Text);o.TextSize=new[]{14,16,19,22}[size.SelectedIndex];
         o.ReviewFirst=reviewFirst.Checked;o.KeepDictation=history.Checked;o.WhisperFinal=refine.Checked;
-        o.Commands=commands.Checked;o.Key=key.Text;o.Hold=mode.SelectedIndex==1;o.Buffer=output.SelectedIndex==1;
+        o.DictationCode=dictationLanguage.SelectedIndex==1?"it":"en";o.Commands=commands.Checked;o.Key=key.Text;o.Hold=mode.SelectedIndex==1;o.Buffer=output.SelectedIndex==1;
         o.Mic=devices[mic.SelectedIndex];o.Pause=300+pause.SelectedIndex*150;o.Profile=profile.SelectedIndex;
         o.HideIdle=idle.SelectedIndex==1;o.Compact=view.SelectedIndex==1;o.Alpha=alpha.Value;o.Rules=rules.Text;o.Ready=true;
         if(!wizard&&!SaveExtra(o))return;

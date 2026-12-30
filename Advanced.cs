@@ -55,7 +55,7 @@ sealed partial class Settings {
         Flag(2,323,"Start with the preview fully expanded","Expanded");
         Flag(3,288,"Use phrase replacements above","UseRules");
         Flag(3,321,"Apply automatic spellings from my dictionary and contacts","UseBook");
-        Default(0,()=>{key.SelectedIndex=mode.SelectedIndex=output.SelectedIndex=0;refine.Checked=commands.Checked=false;});
+        Default(0,()=>{key.SelectedIndex=mode.SelectedIndex=output.SelectedIndex=dictationLanguage.SelectedIndex=0;refine.Checked=commands.Checked=false;});
         var record=Flag(1,292,"Save audio with every dictation in my library","RecordDictation");
         record.Enabled=history.Checked;
         history.CheckedChanged+=delegate{record.Enabled=history.Checked;if(!history.Checked)record.Checked=false;};

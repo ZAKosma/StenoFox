@@ -10,7 +10,7 @@ partial class StenoFox {
         if(session!=null||dialog)return;
         if(preferences!=null)preferences.StopTest();
         ReleaseDecoder();dialog=true;Hide();
-        try{using(var f=new PersonalView(archive,page,opts.Mic))f.ShowDialog();}
+        try{using(var f=new PersonalView(archive,page,opts.Mic,opts.DictationCode))f.ShowDialog();}
         catch(Exception e){MessageBox.Show(e.Message,"Personal dictionary");}
         finally{personal=null;dialog=false;Place();}
     }
@@ -54,7 +54,7 @@ sealed class PersonalView:OwnedForm {
         c.DropDownStyle=ComboBoxStyle.DropDownList;c.FlatStyle=FlatStyle.Flat;
         c.Items.AddRange(labels);c.SelectedIndex=0;Put(insights,c,x,95,width,30);
     }
-    public PersonalView(Archive archive,int start,string microphone=""){
+    public PersonalView(Archive archive,int start,string microphone="",string language="en"){
         db=archive;book=db.Book();
         Text="StenoFox   /   Personal workspace";BackColor=Brand.Plum;ForeColor=Brand.Cream;
         Font=Own(new Font("Segoe UI",10));ClientSize=new Size(974,654);StartPosition=FormStartPosition.CenterScreen;
@@ -83,7 +83,7 @@ sealed class PersonalView:OwnedForm {
         auto.Text="Use preferred spelling in dictation";Put(cards,auto,262,290,320,32);
         Btn(cards,"Teach pronunciation",588,288,192,()=>{
             if(current.Name.Length>80)throw new Exception("Training supports up to 80 characters.");
-            using(var f=new Trainer(microphone,current.Name))f.ShowDialog(this);
+            using(var f=new Trainer(microphone,current.Name,language))f.ShowDialog(this);
         },teach);
         Btn(cards,"Save entry",790,288,135,Save, null,true);
         Caption(cards,summary,"",262,342,424);

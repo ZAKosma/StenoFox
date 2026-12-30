@@ -1,0 +1,9 @@
+StenoFox 0.13.0 — Italian dictation
+- Select English or Italian in setup, preferences, and the system tray.
+- Offline Italian Vosk live decoding, optional Italian Whisper final pass.
+- Italian buffered voice editing: a capo, nuovo paragrafo, cancella ultima frase.
+- Italian pronunciation profile separate from existing English training.
+- Dictation and recovered drafts carry the active language in local history.
+- One live decoder cached at a time; release the old model on switching.
+- Italian small Vosk model: vosk-model-small-it-0.22 (Apache 2.0).
+- Conversation language and translation-to-English settings are unchanged.

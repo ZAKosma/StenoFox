@@ -1,0 +1,6 @@
+StenoFox 0.13.0 checks
+- Windows x64 application and WindowsCheck both compiled successfully against .NET Framework 4.8 reference assemblies using C# 5 syntax.
+- ItalianTest passed: language preference default/migration/normalization, independent conversation setting, language-specific voice commands, buffered undo and line breaks, Unicode, and installed model path.
+- Official Italian lightweight model loaded and decoded three locally synthesized Italian speech samples under Linux. Native decoder returned Italian words, including accented caffè, but made recognition errors (including the spoken paragraph command). Natural speech and Windows microphone/GUI were not tested.
+- The existing multilingual Whisper interface receives "it" in dictation mode (translate=false). This update has not rerun the native Whisper audio tests.
+- One Vosk decoder is retained at a time; existing idle policy unchanged. Windows memory/resource soak tests remain outstanding.

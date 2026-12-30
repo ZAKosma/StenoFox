@@ -45,9 +45,9 @@ sealed class History:OwnedForm {
         box.AccessibleName=name;box.BackColor=surface;box.ForeColor=light;box.BorderStyle=BorderStyle.FixedSingle;
         box.AutoSize=false;box.MaxLength=0;Add(p,box,x,y,w,29);
     }
-    readonly string microphone;
-    public History(Archive archive,string device=""){
-        microphone=device;
+    readonly string microphone,language;
+    public History(Archive archive,string device="",string code="en"){
+        microphone=device;language=code;
         db=archive;autosave.Interval=db.SaveMs;rows=db.Load(true);Own(autosave);Own(hints);
         AutoScaleMode=AutoScaleMode.None;
         using(var g=CreateGraphics())scale=g.DpiX/96f;
@@ -135,7 +135,7 @@ sealed class History:OwnedForm {
         if(!Save())return;
         try{
             string id=row==null?null:row.Id;
-            using(var f=new PersonalView(db,0,microphone))f.ShowDialog(this);
+            using(var f=new PersonalView(db,0,microphone,language))f.ShowDialog(this);
             var updated=db.Load(true);
             Open(null);rows.Clear();rows.AddRange(updated);Filter();
             Open(rows.Find(x=>x.Id==id));
@@ -179,7 +179,7 @@ sealed class History:OwnedForm {
         if(active)using(var b=new SolidBrush(accent))e.Graphics.FillRectangle(b,r.Left,r.Top,D(3),r.Height);
         var flags=TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.VerticalCenter;
         TextRenderer.DrawText(e.Graphics,item.Title==""?"Untitled":item.Title,bold,new Rectangle(D(12),r.Y+D(7),r.Width-D(22),D(25)),light,flags);
-        string detail=item.When.ToLocalTime().ToString("MMM d, yyyy   HH:mm")+"    ·    "+(item.Conversation?item.Language:"Dictation")+(db.HasAudio(item)?"   ·   Audio":"");
+        string detail=item.When.ToLocalTime().ToString("MMM d, yyyy   HH:mm")+"    ·    "+(item.Conversation?item.Language:"Dictation / "+LanguageSupport.Name(item.Language))+(db.HasAudio(item)?"   ·   Audio":"");
         TextRenderer.DrawText(e.Graphics,detail,small,new Rectangle(D(12),r.Y+D(33),r.Width-D(20),D(24)),active?accent:muted,flags);
     }
     async void Filter(){
@@ -215,7 +215,7 @@ sealed class History:OwnedForm {
         if(row==null){src.Clear();en.Clear();heading.Clear();zen=false;loading=false;LayoutEditor();return true;}
         heading.Text=row.Title;src.Text=row.Source;en.Text=row.English;
         src.ClearUndo();en.ClearUndo();heading.ClearUndo();
-        stamp.Text=(row.Conversation?"TRANSLATION    /    "+row.Language:"DICTATION")+"     ·     "+row.When.ToLocalTime().ToString("MMM d, yyyy   HH:mm");
+        stamp.Text=(row.Conversation?"TRANSLATION    /    "+row.Language:"DICTATION / "+LanguageSupport.Name(row.Language))+"     ·     "+row.When.ToLocalTime().ToString("MMM d, yyyy   HH:mm");
         original.Text=row.Conversation?"Original":"Transcript";translated.Visible=pair.Visible=row.Conversation;
         restore.Enabled=db.HasOriginal(row);
         status.Text=player.Attached&&row.Conversation?"Double-click a timestamp to play":"Saved locally";loading=false;Switch(src);LayoutEditor();
