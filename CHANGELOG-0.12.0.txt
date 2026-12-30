@@ -1,0 +1,37 @@
+StenoFox 0.12.0   /   Windows x64
+
+Full package
+Quit VoxKey or StenoFox. Extract the whole ZIP to a permanent folder
+and start StenoFox.exe. Do not run from inside the archive. Keep the
+model folders and libraries next to the executable.
+
+Update package
+For VoxKey 0.11.0 installations only. Quit VoxKey from the tray, then
+extract this update into the installation folder. Keep all existing
+models and DLLs. Launch StenoFox.exe and update your pinned shortcuts.
+The old VoxKey.exe may remain in that folder. Do not launch both.
+
+Press your configured shortcut (F8 by default). The listening fox
+appears in the bar and stays there as the preview grows. If the bar
+is hidden when idle, the shortcut brings it back. Click the fox to
+start or stop. The REC label still indicates optional saved audio.
+Use Settings > Preview > Bar accent for orange, blue, lavender, gold
+or the previous mint. The original default accent now uses orange.
+
+Compatibility
+StenoFox reads the same Windows settings and local files as VoxKey.
+The existing VoxKey data and registry paths are intentional. Do not
+delete the old user data folder. No library import is needed.
+An existing Windows startup entry for VoxKey.exe is redirected to
+StenoFox.exe when you first run it. Check General if you move the app.
+
+The build targets .NET Framework 4.8 x64. It is unsigned. Windows
+microphone access is required. Whisper needs AVX2 and the x64 Visual
+C++ runtime. See README.txt for feature details and dependencies.
+
+Build checks
+The Windows app and diagnostic compiled against .NET Framework 4.8
+references. The executable contains the original PNG and ten Windows
+icon sizes. Checks12.txt contains cross-platform regression results.
+Windows GUI rendering, live inputs, startup migration and encrypted
+storage have not been tested here on a Windows PC.

@@ -1,0 +1,19 @@
+Shortcut, hold/click and monitor boundary checks passed
+Session checks passed
+PCM replay, seek across blocks, end of stream, partial tail and cancelled recording passed.
+Edited transcript, recovered audio, permanent audio removal and unequal dual-input mix passed.
+Recovery expiry and cleanup after write failure passed.
+Simultaneous channel isolation, phrase timestamps, uncertain speaker, session reset, label correction and whole-speaker rename passed.
+49 preferences round-tripped. Legacy values, invalid inputs, new shortcuts and session copy passed.
+Voice limits, grouping, separation, sensitivity, short replies, extended pause and maximum turn length passed.
+Custom backup count and expiry passed. Library entry and original preserved.
+Directory persistence, links, aliases, boundaries, rename, original, conflicts, cancellation and usage passed.
+10000 phrases, partial corrections, line wrapping, breaks, scratch, scroll lock and live follow passed.
+Archive compatibility, repeated saves, original retention, restore and deletion passed.
+Find/replace, spacing cleanup, counts and UTF-8 export content passed.
+Archive search, Unicode, edits, bad record isolation and deletion passed (test serializer without DPAPI).
+1000 overflow/dispose cycles and 45000 ordered audio frames passed.
+1000 headers, approx retained managed delta: 233 KiB.
+Archive search, reopen and 50000 phrase appends passed.
+Notepad routing, caret checks and multiline accounting passed
+x64 INPUT layout, Enter pairs, CRLF offsets, held suffix and Unicode passed

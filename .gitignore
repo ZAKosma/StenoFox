@@ -1,0 +1,23 @@
+# Local build and runtime files
+*.exe
+*.dll
+*.pdb
+*.bin
+*.zip
+model/
+vosk-model-spk-0.4/
+bin/
+obj/
+.vs/
+*.user
+# Personal data and recordings
+*.vkt
+*.vka
+*.vkt.*
+*.save
+*.partial
+*.new
+*.vkp
+*.wav
+*.raw
+.env
