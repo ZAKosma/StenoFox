@@ -6,8 +6,8 @@ using System.Reflection;
 [assembly: AssemblyTitle("StenoFox")]
 [assembly: AssemblyProduct("StenoFox")]
 [assembly: AssemblyDescription("Offline dictation and multilingual conversation transcription")]
-[assembly: AssemblyVersion("0.18.0.0")]
-[assembly: AssemblyFileVersion("0.18.0.0")]
+[assembly: AssemblyVersion("0.19.0.0")]
+[assembly: AssemblyFileVersion("0.19.0.0")]
 
 static class Brand {
     public static readonly Color Plum=Color.FromArgb(35,15,36), Rail=Color.FromArgb(50,25,48),

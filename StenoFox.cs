@@ -31,6 +31,9 @@ partial class StenoFox : Form {
     Decoder decoder;
     WaveInEvent mic;
     Options opts=new Options();
+    Options sessionOptions;
+    string sessionProfile="";
+    Options ActiveOptions{get{return sessionOptions??opts;}}
     Target target;
     Session session;
     Vocabulary vocab;
@@ -133,6 +136,7 @@ partial class StenoFox : Form {
         var contacts=menu.Items.Add("Contacts",null,delegate{DirectoryView(1);});
         var insights=menu.Items.Add("Word usage",null,delegate{DirectoryView(2);});
         var trainer=menu.Items.Add("My pronunciation",null,delegate{Train(opts.Mic,opts.DictationCode);});
+        var productivityMenu=menu.Items.Add("Productivity profiles && shortcuts",null,delegate{OpenProductivity();});
         var setup=menu.Items.Add("Settings",null,delegate{Configure(false);});
         var guide=menu.Items.Add("Run setup again",null,delegate{Configure(true);});
         var reset=menu.Items.Add("Show and center bar",null,delegate{opts.X=opts.Y=int.MinValue;opts.HideIdle=false;opts.Sync(true);Place();});
@@ -149,7 +153,7 @@ partial class StenoFox : Form {
             once.Checked=opts.RecordDictation||recordNext;
             once.Text=!opts.KeepDictation?"Recording requires dictation history":opts.RecordDictation?"Recording all dictations · Settings > Audio":"Record next dictation";
             once.Enabled=opts.KeepDictation&&!opts.RecordDictation&&session==null&&!dialog;
-            dictionary.Enabled=contacts.Enabled=insights.Enabled=trainer.Enabled=rescue.Enabled=translate.Enabled=library.Enabled=reset.Enabled=guide.Enabled=setup.Enabled=quit.Enabled=session==null&&!dialog;
+            productivityMenu.Enabled=dictionary.Enabled=contacts.Enabled=insights.Enabled=trainer.Enabled=rescue.Enabled=translate.Enabled=library.Enabled=reset.Enabled=guide.Enabled=setup.Enabled=quit.Enabled=session==null&&!dialog;
             stop.Enabled=session!=null&&!stopping;
             review.Enabled=draft!=""&&setup.Enabled;
         };
@@ -189,42 +193,53 @@ partial class StenoFox : Form {
         }
         base.WndProc(ref m);
     }
+    void OpenProductivity(){
+        if(session!=null||dialog)return;dialog=true;Hide();
+        try{using(var f=new ProductivityWindow(archive))f.ShowDialog();}
+        catch(Exception e){Notice(e.Message);}finally{dialog=false;Place();}
+    }
     void StartSession(bool click){
         clicked=click;message="";
         if(!LanguageSupport.Installed(Application.StartupPath,opts.DictationCode,opts.DictationModel)){Notice(LanguageSupport.Name(opts.DictationCode)+" speech model missing. Open Speech models from the tray to install it.");return;}
         try{
             settingsDraft=InPreferences();
-            target=settingsDraft||opts.InsertMethod==2?null:new Target(opts.InsertMethod);
-            if(target!=null&&!target.Safe()){target=null;message="Select a text field";Invalidate();Notice("Focus a supported text field first.");return;}
-            int device=Options.Devices().IndexOf(opts.Mic)-1;
+            var run=opts.Copy();string app=settingsDraft?"":Target.CurrentApp();AppProfile profile=null;
+            var shortcutMap=new System.Collections.Generic.Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+            try{var productivity=archive.Productivity();profile=productivity.Profile(app);shortcutMap=productivity.ExpansionMap();if(profile!=null)run=profile.Apply(run);}
+            catch(Exception ex){Notice("Productivity preferences unavailable. "+ex.Message);}
+            sessionOptions=run;sessionProfile=profile==null?"":profile.App;
+            target=settingsDraft||run.InsertMethod==2?null:new Target(run.InsertMethod);
+            if(profile!=null&&target!=null&&!string.Equals(target.App,app,StringComparison.OrdinalIgnoreCase)){sessionOptions=null;sessionProfile="";target=null;Notice("App focus changed. Start again.");return;}
+            if(target!=null&&!target.Safe()){sessionOptions=null;sessionProfile="";target=null;message="Select a text field";Invalidate();Notice("Focus a supported text field first.");return;}
+            int device=Options.Devices().IndexOf(run.Mic)-1;
             if(device< -1)throw new Exception("Selected microphone unavailable. Choose another in Settings.");
             string spellings="";
-            try{if(opts.UseBook)spellings=archive.Book().Rules();}catch(Exception ex){Notice("Personal spellings unavailable. "+ex.Message);}
-            vocab=new Vocabulary(spellings+"\n"+(opts.UseRules?opts.Rules:""));
-            polish=new TextPolish(opts.DictationCode,opts.TextFormat,opts.SpokenPunctuation);
-            string hint=opts.ContextBias?ContextHint.Build(opts.ContextTerms,vocab.Terms):"";
+            try{if(run.UseBook)spellings=archive.Book().Rules();}catch(Exception ex){Notice("Personal spellings unavailable. "+ex.Message);}
+            vocab=new Vocabulary(spellings+"\n"+(run.UseRules?run.Rules:"")+"\n"+(profile==null?"":profile.Replacements()));
+            polish=new TextPolish(run.DictationCode,run.TextFormat,run.SpokenPunctuation);
+            string hint=run.ContextBias?ContextHint.Build(run.ContextTerms,vocab.Terms):"";
             lastConfidence=-1;
             if(personal==null){
-                try{personal=VoiceStore.Read(opts.DictationCode);}
+                try{personal=VoiceStore.Read(run.DictationCode);}
                 catch(Exception ex){personal=new VoiceSamples();Notice("Pronunciation profile unavailable. "+ex.Message);}
             }
             var voice=personal.Enabled&&personal.Terms.Count>0?new VoiceWindow():null;
-            dictation=new Entry{Language=opts.DictationCode};pendingLanguage=dictation.Language;
-            safety=opts.KeepDictation?new SafetyText():null;
-            pendingId=opts.KeepDictation?dictation.Id:null;
+            dictation=new Entry{Language=run.DictationCode};pendingLanguage=dictation.Language;
+            safety=run.KeepDictation?new SafetyText():null;
+            pendingId=run.KeepDictation?dictation.Id:null;
             faultShown=pointDirty=false;lastPoint.Reset();
             if(preferences!=null)preferences.Recording(true);
-            session=new Session{Buffered=settingsDraft||opts.InsertMethod==2||(click&&opts.ClickBuffer)||opts.Buffer||Interaction.ReleaseStops(opts.Hold,clicked)};
+            session=new Session{Buffered=settingsDraft||run.InsertMethod==2||(click&&run.ClickBuffer)||run.Buffer||Interaction.ReleaseStops(run.Hold,clicked)};
             cancel=stopping=processing=false;progress="";
-            bool edit=session.Buffered&&(opts.Commands||opts.WhisperFinal||opts.TextFormat!=0||opts.SpokenPunctuation);
-            bool parakeet=opts.FinalModel==Parakeet.Id;
-            bool refine=edit&&opts.WhisperFinal&&(parakeet?Parakeet.Installed(Parakeet.Folder):IsProcessorFeaturePresent(40));
-            string modelPath=parakeet?Parakeet.Folder:LanguageSupport.Refinement(Application.StartupPath,opts.FinalModel);
+            bool edit=session.Buffered&&(run.Commands||run.WhisperFinal||run.TextFormat!=0||run.SpokenPunctuation||shortcutMap.Count>0);
+            bool parakeet=run.FinalModel==Parakeet.Id;
+            bool refine=edit&&run.WhisperFinal&&(parakeet?Parakeet.Installed(Parakeet.Folder):IsProcessorFeaturePresent(40));
+            string modelPath=parakeet?Parakeet.Folder:LanguageSupport.Refinement(Application.StartupPath,run.FinalModel);
             if(refine&&!parakeet&&!System.IO.File.Exists(modelPath))refine=false;
-            string fallback=edit&&opts.WhisperFinal&&!refine?(parakeet?"Parakeet model missing. Using live text.":"Whisper model or AVX2 unavailable. Using live text."):"";
+            string fallback=edit&&run.WhisperFinal&&!refine?(parakeet?"Parakeet model missing. Using live text.":"Whisper model or AVX2 unavailable. Using live text."):"";
             idle.Stop();
-            var q=pipe=new AudioPipe(1000*opts.DictationQueue/opts.Frame,opts.Frame*32);
-            mic=new WaveInEvent{DeviceNumber=device,WaveFormat=new WaveFormat(16000,16,1),BufferMilliseconds=opts.Frame,NumberOfBuffers=4};
+            var q=pipe=new AudioPipe(1000*run.DictationQueue/run.Frame,run.Frame*32);
+            mic=new WaveInEvent{DeviceNumber=device,WaveFormat=new WaveFormat(16000,16,1),BufferMilliseconds=run.Frame,NumberOfBuffers=4};
             Exception error=null;
             mic.DataAvailable+=(o,e)=>{
 
@@ -236,28 +251,30 @@ partial class StenoFox : Form {
             mic.RecordingStopped+=(o,e)=>{if(e.Exception!=null)error=e.Exception;q.Complete();};
             StartPreview();
             Array.Clear(levels,0,levels.Length);level=0;
-            if(opts.KeepDictation&&(recordNext||opts.RecordDictation))tape=archive.Record(dictation,1);
+            if(run.KeepDictation&&(recordNext||run.RecordDictation))tape=archive.Record(dictation,1);
             mic.StartRecording();recordNext=false;
             escape=RegisterHotKey(Handle,2,0x4000,27);
             Place();pulse.Start();
             Task.Run(()=>{
                 try{
-                    if(decoder==null)decoder=new Decoder(LanguageSupport.Model(Application.StartupPath,dictation.Language,opts.DictationModel));
-                    decoder.Level=n=>level=n;decoder.Pause=opts.Pause;decoder.SpeechFloor=opts.SpeechFloor;decoder.Adaptive=opts.AdaptiveSpeech;decoder.ReportConfidence=opts.ConfidenceHints;
-                    using(var neural=new NeuralSpeech(Application.StartupPath,opts.NeuralVad,opts.Gate))
-                    using(var pass=edit?new Dictation(refine,opts.Commands,opts.RefineSeconds,opts.Threads,dictation.Language,polish,hint,opts.ConfidenceHints?opts.ConfidenceFloor:0):null){
+                    if(decoder==null)decoder=new Decoder(LanguageSupport.Model(Application.StartupPath,dictation.Language,run.DictationModel));
+                    decoder.Level=n=>level=n;decoder.Pause=run.Pause;decoder.SpeechFloor=run.SpeechFloor;decoder.Adaptive=run.AdaptiveSpeech;decoder.ReportConfidence=run.ConfidenceHints;
+                    using(var neural=new NeuralSpeech(Application.StartupPath,run.NeuralVad,run.Gate))
+                    using(var pass=edit?new Dictation(refine,run.Commands,run.RefineSeconds,run.Threads,dictation.Language,polish,hint,run.ConfidenceHints?run.ConfidenceFloor:0):null){
                         decoder.Output=(s,final)=>{
                             string learned=final&&voice!=null?voice.Finish(personal,s):null;
                             if(learned!=null)s=learned;
                             string raw=s;
-                            if(pass!=null&&final)s=pass.Commit(s,learned!=null);
+                            string expansion;bool expanded=final&&shortcutMap.TryGetValue(s.Trim(),out expansion);
+                            if(expanded)s=shortcutMap[s.Trim()];
+                            if(pass!=null&&final)s=pass.Commit(s,learned!=null||expanded,expanded);
                             float score=final?decoder.LastConfidence:-1;
-                            Invoke((Action)(()=>{if(final)lastConfidence=score;Display(s,final,pass==null,raw);}));
+                            Invoke((Action)(()=>{if(final)lastConfidence=score;Display(s,final,pass==null,raw,expanded);}));
                         };
                         decoder.Neural=neural;
                         if(neural.Requested&&!neural.Active)Invoke((Action)(()=>Notice("Silero unavailable. Using RMS speech detection.")));
                         decoder.Begin();
-                        if(pass!=null&&refine&&opts.WarmFinal)pass.StartWarm(Application.StartupPath,modelPath,parakeet,opts.Backend,()=>cancel);
+                        if(pass!=null&&refine&&run.WarmFinal)pass.StartWarm(Application.StartupPath,modelPath,parakeet,run.Backend,()=>cancel);
                         q.Drain(data=>{
                             if(cancel)return;
                             if(tape!=null)tape.Add(0,data);
@@ -270,7 +287,7 @@ partial class StenoFox : Form {
                             Invoke((Action)delegate{processing=true;stopping=true;pulse.Stop();Invalidate();});
                             string warning;
                             string text=pass.Render(vocab,modelPath,()=>cancel,
-                                (n,total)=>Invoke((Action)delegate{progress=(parakeet?"Parakeet":"Whisper")+"   "+n+" / "+total;Invalidate();}),out warning,parakeet,Application.StartupPath,opts.Backend);
+                                (n,total)=>Invoke((Action)delegate{progress=(parakeet?"Parakeet":"Whisper")+"   "+n+" / "+total;Invalidate();}),out warning,parakeet,Application.StartupPath,run.Backend);
                             Invoke((Action)delegate{
                                 if(cancel)return;
                                 session.SetFinal(text);dictation.Source=text;
@@ -287,15 +304,15 @@ partial class StenoFox : Form {
             });
         }catch(Exception e){Finish(e);}
     }
-    void Display(string text,bool final,bool direct,string raw){
+    void Display(string text,bool final,bool direct,string raw,bool expanded=false){
         if(cancel||session==null)return;
-        text=polish.Phrase(text,vocab,final);
+        if(!expanded)text=polish.Phrase(text,vocab,final);
         if(final&&direct){
             dictation.Append(text,false);
             session.Add(text);
             if(target!=null&&!stopping&&!Down(16)&&!Down(17)&&!Down(18))session.Flush(false,target.Type);
         }
-        bool command=final&&!direct&&opts.Commands;
+        bool command=final&&!direct&&ActiveOptions.Commands&&!expanded;
         var spoken=LanguageSupport.Command(raw,dictation.Language);
         if(command&&spoken==LanguageSupport.Edit.Line)text="\r\n";
         if(command&&spoken==LanguageSupport.Edit.Paragraph)text="\r\n\r\n";
@@ -322,8 +339,8 @@ partial class StenoFox : Form {
         Hide();
         if(session!=null&&!cancel){
             for(int i=0;i<50&&(Down(16)||Down(17)||Down(18)||Down(opts.Code));i++)await Task.Delay(20);
-            if(target!=null&&!(opts.ReviewFirst&&session.Buffered)&&error==null)session.Flush(true,target.Type);
-            if(opts.InsertMethod==2&&!settingsDraft&&session.Pending!=""){try{Clipboard.SetText(session.Pending);Notice("Copied. Draft retained for review.");}catch(Exception ex){Notice("Clipboard busy. Draft retained. "+ex.Message);}}
+            if(target!=null&&!(ActiveOptions.ReviewFirst&&session.Buffered)&&error==null)session.Flush(true,target.Type);
+            if(ActiveOptions.InsertMethod==2&&!settingsDraft&&session.Pending!=""){try{Clipboard.SetText(session.Pending);Notice("Copied. Draft retained for review.");}catch(Exception ex){Notice("Clipboard busy. Draft retained. "+ex.Message);}}
             SetDraft(error!=null&&session.Buffered&&session.Pending==""&&safety!=null?safety.Value:session.Pending);
         }
         bool saved=false;
@@ -349,7 +366,7 @@ partial class StenoFox : Form {
             tape=null;
         }
         safety=null;pointDirty=false;
-        target=null;vocab=null;EndPreview();dictation=null;session=null;
+        target=null;vocab=null;EndPreview();dictation=null;session=null;sessionOptions=null;sessionProfile="";
         if(preferences!=null)preferences.Recording(false);
         Place();
         if(error!=null)MessageBox.Show(error.Message,"StenoFox");

@@ -18,7 +18,7 @@ sealed class History:OwnedForm {
     readonly RichTextBox src=new RichTextBox(),en=new RichTextBox();
     readonly ListBox list=new ListBox();
     readonly Button[] filters={new Button(),new Button(),new Button()};
-    readonly Button timeline=new Button(),pair=new Button(),original=new Button(),translated=new Button(),restore=new Button(),focus=new Button(),copy=new Button();
+    readonly Button notesButton=new Button(),contactsButton=new Button(),timeline=new Button(),pair=new Button(),original=new Button(),translated=new Button(),restore=new Button(),focus=new Button(),copy=new Button();
     readonly Timer autosave=new Timer{Interval=950};
     readonly ToolTip hints=new ToolTip();
     readonly Font bold,small;
@@ -59,7 +59,7 @@ sealed class History:OwnedForm {
         var brand=new Label{Text="Transcripts",Font=Own(new Font("Segoe UI",17,FontStyle.Bold)),ForeColor=light};
         Add(sidebar,brand,16,17,149,40);
         ActionButton(sidebar,"My words",166,18,106,MyWords);
-        Tagline(sidebar,label,"Search title or text",18,62,256);
+        Tagline(sidebar,label,"Search text, speaker, contact…",18,62,256);
         Box(sidebar,query,"Search transcript library",18,91,254);
         for(int i=0;i<3;i++){
             int n=i;ActionButton(sidebar,new[]{"All","Dictation","Translated"}[i],new[]{18,75,168}[i],132,new[]{51,87,104}[i],()=>{kind=n;Filter();},filters[i]);
@@ -69,7 +69,7 @@ sealed class History:OwnedForm {
         sidebar.Controls.Add(list);
         Tagline(sidebar,matches,"",18,0,250);
         recovery=ActionButton(sidebar,"Recovery",160,0,112,RecoverText);recovery.ForeColor=accent;
-        query.TextChanged+=delegate{Filter();};
+        hints.SetToolTip(query,"AND terms; quotes for phrases. title:, lang:, speaker:, contact:, type:dictation, has:audio.");query.MaxLength=500;query.TextChanged+=delegate{Filter();};
         list.SelectedIndexChanged+=delegate{
             if(loading||list.SelectedItem==null)return;
             var next=(Entry)list.SelectedItem;
@@ -80,6 +80,8 @@ sealed class History:OwnedForm {
         Controls.Add(empty);Controls.Add(paper);
         Tagline(paper,stamp,"",0,0,430);
         ActionButton(paper,"Focus",0,0,85,()=>{zen=!zen;LayoutEditor();},focus);
+        ActionButton(paper,"Notes",0,0,83,OpenNotes,notesButton);
+        ActionButton(paper,"Link contacts",0,0,108,()=>{if(row!=null&&Save())try{using(var f=new ContactLinksWindow(db,row))f.ShowDialog(this);Filter();}catch(Exception e){status.Text=e.Message;}},contactsButton);
         Box(paper,heading,"Transcript title",0,46,500);
         heading.Font=Own(new Font("Segoe UI",17,FontStyle.Bold));heading.BackColor=bg;heading.BorderStyle=BorderStyle.None;
         heading.MaxLength=220;hints.SetToolTip(heading,"Edit title");
@@ -132,6 +134,13 @@ sealed class History:OwnedForm {
         Filter();if(rows.Count>0)Open(rows[0]);else LayoutEditor();
     }
     readonly Button save,remove,recovery;
+    void OpenNotes(){
+        if(row==null||!Save())return;
+        using(var f=new NotesWindow(db,row)){
+            f.ShowDialog(this);
+            if(f.Saved!=null){rows.Insert(0,f.Saved);kind=0;query.Clear();Filter();Open(f.Saved);}
+        }
+    }
     void OpenTimeline(){
         if(row==null||!row.Conversation)return;
         var field=TurnTags.Tag.IsMatch(editor.Text)?editor:src;
@@ -171,7 +180,7 @@ sealed class History:OwnedForm {
         At(paper,left,18,pw,h-36);At(empty,left,18,pw,h-36);
         paper.Visible=row!=null;empty.Visible=row==null;
         focus.Text=zen?"Exit focus":"Focus";
-        At(focus,pw-94,0,94,32);At(stamp,0,2,pw-105,26);
+        At(focus,pw-94,0,94,32);At(notesButton,pw-184,0,83,32);At(contactsButton,pw-298,0,108,32);At(stamp,0,2,Math.Max(1,pw-310),26);
         At(heading,0,44,pw,40);At(tools,0,95,pw,34);
         finder.Visible=showFind;At(finder,0,138,pw,58);
         int y=showFind?202:140;
@@ -203,9 +212,11 @@ sealed class History:OwnedForm {
             if(token!=generation||IsDisposed)return;
             candidates=await Task.Run(()=>{
                 var result=new List<Entry>();
+                SearchPlan plan;PersonalBook contacts=null;try{plan=new SearchPlan(q);}catch{return result;}
+                try{contacts=db.Book();}catch{}
                 foreach(var item in candidates){
                     if(token!=generation)break;
-                    if(db.Search(item,q))result.Add(item);
+                    if(db.Search(item,plan,contacts))result.Add(item);
                 }
                 return result;
             });

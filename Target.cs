@@ -6,7 +6,14 @@ sealed class Target {
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll")] static extern uint SendInput(uint n, Input[] data, int size);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
     readonly IntPtr window = GetForegroundWindow();
+    static string AppName(IntPtr w){
+        try{uint pid;GetWindowThreadProcessId(w,out pid);using(var process=System.Diagnostics.Process.GetProcessById((int)pid))return process.ProcessName+".exe";}
+        catch{return "";}
+    }
+    public static string CurrentApp(){return AppName(GetForegroundWindow());}
+    public string App{get{return AppName(window);}}
     readonly Notepad notepad;
     readonly int method;
     readonly AutomationElement field;
