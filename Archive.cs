@@ -22,7 +22,7 @@ class Entry {
     public void Append(string text,bool translated){
         if(string.IsNullOrWhiteSpace(text))return;
         var buffer=translated?(right??(right=new StringBuilder(english))):(left??(left=new StringBuilder(source)));
-        if(buffer.Length!=0)buffer.Append(Conversation?Environment.NewLine:" ");
+        if(buffer.Length!=0){if(Conversation)buffer.Append(Environment.NewLine);else if(TextPolish.Space(buffer[buffer.Length-1],text.Trim()[0]))buffer.Append(" ");}
         buffer.Append(text.Trim());
         if(Title=="")Title=text.Substring(0,Math.Min(36,text.Length));
     }
@@ -200,8 +200,8 @@ sealed class SafetyText {
         if(undo){if(marks.Count>0)text.Length=marks.Pop();return;}
         if(value=="")return;
         marks.Push(text.Length);
-        if(text.Length>0&&text[text.Length-1]!='\n'&&value[0]!='\r')text.Append(' ');
+        if(text.Length>0&&TextPolish.Space(text[text.Length-1],value[0]))text.Append(' ');
         text.Append(value);
     }
-    public string Value {get{return text.ToString()+(partial==""?"":(text.Length>0&&text[text.Length-1]!='\n'?" ":"")+partial);}}
+    public string Value {get{return text.ToString()+(partial==""?"":(text.Length>0&&TextPolish.Space(text[text.Length-1],partial[0])?" ":"")+partial);}}
 }

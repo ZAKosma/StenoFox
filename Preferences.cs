@@ -5,7 +5,9 @@ partial class Options {
     public string DictationCode="en",DictationModel="",FinalModel="whisper-small";
     public int InsertMethod;
     public bool AdaptiveSpeech=true,NeuralVad=false,WarmFinal=false;
-    public int Backend=0;
+    public int Backend=0,TextFormat=0,ConfidenceFloor=65;
+    public bool ContextBias=false,SpokenPunctuation=false,ConfidenceHints=true;
+    public string ContextTerms="";
     public string ConversationModel="whisper-small";
     public string Spoken="auto",Key="F8",Mic="",Rules="",ConversationInput="",SecondInput="";
     public bool WhisperFinal,Commands,HistoryNotice,Hold,Buffer,Compact,HideIdle,Ready;
@@ -39,6 +41,9 @@ partial class Options {
         ConversationModel=ConversationModel=="whisper-base"?"whisper-base":"whisper-small";
         InsertMethod=Pick(InsertMethod,0,0,1,2);
         Backend=Pick(Backend,0,0,1,2);
+        TextFormat=Pick(TextFormat,0,0,1,2);
+        ConfidenceFloor=Pick(ConfidenceFloor,65,50,65,80,90);
+        ContextTerms=ContextTerms??"";if(ContextTerms.Length>2000)ContextTerms=ContextTerms.Substring(0,2000);
         if(!KeepDictation)RecordDictation=false;
         if(Array.IndexOf(Interaction.Keys,Key)<0)Key="F8";
         if(Array.IndexOf(Codes,Spoken)<0)Spoken="auto";

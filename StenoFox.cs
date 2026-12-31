@@ -34,6 +34,8 @@ partial class StenoFox : Form {
     Target target;
     Session session;
     Vocabulary vocab;
+    TextPolish polish;
+    float lastConfidence=-1;
     bool stopping, dialog, bound;
     volatile bool cancel;
     volatile int level;
@@ -199,6 +201,9 @@ partial class StenoFox : Form {
             string spellings="";
             try{if(opts.UseBook)spellings=archive.Book().Rules();}catch(Exception ex){Notice("Personal spellings unavailable. "+ex.Message);}
             vocab=new Vocabulary(spellings+"\n"+(opts.UseRules?opts.Rules:""));
+            polish=new TextPolish(opts.DictationCode,opts.TextFormat,opts.SpokenPunctuation);
+            string hint=opts.ContextBias?ContextHint.Build(opts.ContextTerms,vocab.Terms):"";
+            lastConfidence=-1;
             if(personal==null){
                 try{personal=VoiceStore.Read(opts.DictationCode);}
                 catch(Exception ex){personal=new VoiceSamples();Notice("Pronunciation profile unavailable. "+ex.Message);}
@@ -211,7 +216,7 @@ partial class StenoFox : Form {
             if(preferences!=null)preferences.Recording(true);
             session=new Session{Buffered=settingsDraft||opts.InsertMethod==2||(click&&opts.ClickBuffer)||opts.Buffer||Interaction.ReleaseStops(opts.Hold,clicked)};
             cancel=stopping=processing=false;progress="";
-            bool edit=session.Buffered&&(opts.Commands||opts.WhisperFinal);
+            bool edit=session.Buffered&&(opts.Commands||opts.WhisperFinal||opts.TextFormat!=0||opts.SpokenPunctuation);
             bool parakeet=opts.FinalModel==Parakeet.Id;
             bool refine=edit&&opts.WhisperFinal&&(parakeet?Parakeet.Installed(Parakeet.Folder):IsProcessorFeaturePresent(40));
             string modelPath=parakeet?Parakeet.Folder:LanguageSupport.Refinement(Application.StartupPath,opts.FinalModel);
@@ -238,15 +243,16 @@ partial class StenoFox : Form {
             Task.Run(()=>{
                 try{
                     if(decoder==null)decoder=new Decoder(LanguageSupport.Model(Application.StartupPath,dictation.Language,opts.DictationModel));
-                    decoder.Level=n=>level=n;decoder.Pause=opts.Pause;decoder.SpeechFloor=opts.SpeechFloor;decoder.Adaptive=opts.AdaptiveSpeech;
+                    decoder.Level=n=>level=n;decoder.Pause=opts.Pause;decoder.SpeechFloor=opts.SpeechFloor;decoder.Adaptive=opts.AdaptiveSpeech;decoder.ReportConfidence=opts.ConfidenceHints;
                     using(var neural=new NeuralSpeech(Application.StartupPath,opts.NeuralVad,opts.Gate))
-                    using(var pass=edit?new Dictation(refine,opts.Commands,opts.RefineSeconds,opts.Threads,dictation.Language):null){
+                    using(var pass=edit?new Dictation(refine,opts.Commands,opts.RefineSeconds,opts.Threads,dictation.Language,polish,hint,opts.ConfidenceHints?opts.ConfidenceFloor:0):null){
                         decoder.Output=(s,final)=>{
                             string learned=final&&voice!=null?voice.Finish(personal,s):null;
                             if(learned!=null)s=learned;
                             string raw=s;
                             if(pass!=null&&final)s=pass.Commit(s,learned!=null);
-                            Invoke((Action)(()=>Display(s,final,pass==null,raw)));
+                            float score=final?decoder.LastConfidence:-1;
+                            Invoke((Action)(()=>{if(final)lastConfidence=score;Display(s,final,pass==null,raw);}));
                         };
                         decoder.Neural=neural;
                         if(neural.Requested&&!neural.Active)Invoke((Action)(()=>Notice("Silero unavailable. Using RMS speech detection.")));
@@ -283,7 +289,7 @@ partial class StenoFox : Form {
     }
     void Display(string text,bool final,bool direct,string raw){
         if(cancel||session==null)return;
-        text=vocab.Apply(text);
+        text=polish.Phrase(text,vocab,final);
         if(final&&direct){
             dictation.Append(text,false);
             session.Add(text);

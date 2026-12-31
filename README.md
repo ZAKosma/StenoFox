@@ -19,7 +19,7 @@ Your personal offline stenographer. A lightweight Windows dictation and conversa
 
 ## Windows installation
 
-0.16.0 is an update to the existing complete 0.12.0/0.13.0 installation. Close StenoFox and extract the update into its folder. Preserve the native DLLs, existing English/Italian model directories, small-q5.bin and speaker model. Windows x64, .NET Framework 4.8 and a microphone are required. Whisper requires AVX2 and the matching x64 Visual C++ runtime. The preview is unsigned.
+0.17.0 is an update to the existing complete 0.16.0 installation. See INSTALL-0.17.0.txt for worker compatibility with optional CUDA. Close StenoFox and extract the update into its folder. Preserve the native DLLs, existing English/Italian model directories, small-q5.bin and speaker model. Windows x64, .NET Framework 4.8 and a microphone are required. Whisper requires AVX2 and the matching x64 Visual C++ runtime. The preview is unsigned.
 
 Use the tray **Speech models** menu to download a model or import its exact upstream ZIP/BIN, then activate it. Downloaded models are stored under %LOCALAPPDATA%\StenoFox\Models. Legacy installation model folders remain supported. Every managed import is checked against an exact byte count and pinned SHA-256, staged and atomically activated. Speech is not uploaded.
 
@@ -40,11 +40,25 @@ Voice edits are language-dependent and work in buffered dictation. Settings list
 
 Automatic insertion routes supported Notepad controls via native editor messages and otherwise uses Unicode. Unicode-only and clipboard-and-review modes are selectable under Advanced. Copy-only does not type into another application and retains the held draft for review. The optional Silero neural VAD uses Sherpa-ONNX on CPU. Enable it in Advanced. Dictation still sends every frame to Vosk; conversation segmentation uses the selected detector. Missing model or managed initialization failures fall back to RMS.
 
+## Intelligent transcription
+
+Settings > Intelligence offers literal text (default), optional stop-time sentence
+polish for buffered dictation, or sentence-per-pause formatting. Explicit
+punctuation phrases (for example, "insert comma") are optional; ordinary words
+like "comma" remain literal. Settings lists the language-specific phrases.
+Optional context terms and enabled personal vocabulary corrections feed a
+bounded UTF-8 prompt into the buffered Whisper final pass. This is context
+biasing, not voice training, and recognition improvement is not guaranteed.
+Confidence hints show the last completed Vosk phrase's approximate score and
+warn about low aggregate Whisper final-pass confidence. Scores are not calibrated
+probabilities, are not stored, and are unavailable for Parakeet. No speech or
+context leaves the computer.
+
 ## Build
 
 Obtain the matching complete 0.12.0 release package; copy NAudio.dll and the native Vosk/Whisper DLLs, small-q5.bin, model/ and vosk-model-spk-0.4/ alongside this source. Optional model packs can be installed via the application. Run Rebuild.cmd to compile the Windows x64 .NET Framework app and RebuildCheck.cmd to compile diagnostics. Use the matching Whisper ABI. Copy sherpa-onnx.dll (net45), sherpa-onnx-c-api.dll, onnxruntime.dll from the pinned NuGet version 1.12.40, and the pinned Silero model from the update. See Neural-NOTICES.txt.
 
-See Checks16.txt for regression results. Native Windows GUI/audio/DPAPI testing and long-running resource tests remain necessary. See earlier checks for previous milestones.
+See Checks17.txt for regression results. Native Windows GUI/audio/DPAPI testing and long-running resource tests remain necessary. See earlier checks for previous milestones.
 
 ## Local data
 

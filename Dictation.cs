@@ -10,6 +10,9 @@ sealed class Dictation : IDisposable {
     readonly List<Part> parts=new List<Part>();
     readonly bool commands;
     readonly string language;
+    readonly TextPolish polish;
+    readonly string hint;
+    readonly int confidenceThreshold;
     readonly MemoryStream audio;
     int start;
     bool overflow;
@@ -24,8 +27,9 @@ sealed class Dictation : IDisposable {
         if(warm==null)return new InferenceClient(root,model,workers,parakeet,backend,()=>disposed||cancelled());
         var task=warm;warm=null;return task.GetAwaiter().GetResult();
     }
-    public Dictation(bool refine,bool voice,int seconds=120,int threads=0,string code="en"){
+    public Dictation(bool refine,bool voice,int seconds=120,int threads=0,string code="en",TextPolish policy=null,string prompt="",int confidence=0){
         language=LanguageSupport.Normalize(code);
+        polish=policy??new TextPolish(language,0,false);hint=prompt??"";confidenceThreshold=confidence;
         limit=seconds*32000;workers=threads;
         commands=voice;
         if(refine)audio=new MemoryStream();
@@ -37,7 +41,7 @@ sealed class Dictation : IDisposable {
     }
     public string Commit(string raw,bool learned=false){
         int end=audio==null?0:(int)audio.Length;
-        var p=new Part{Learned=learned,Text=raw.Trim(),Start=start,Length=end-start};start=end;
+        var p=new Part{Learned=learned||polish.HasSpoken(raw),Text=raw.Trim(),Start=start,Length=end-start};start=end;
         if(p.Text=="")return "";
         if(commands){
             switch(LanguageSupport.Command(p.Text,language)){
@@ -55,7 +59,7 @@ sealed class Dictation : IDisposable {
         warning="";
         var result=new StringBuilder();
         Translator engine=null;Parakeet bird=null;InferenceClient client=null;
-        bool refine=audio!=null&&!overflow;
+        bool refine=audio!=null&&!overflow;int unsure=0;
         if(overflow)warning="Final pass limit reached. Used the live transcript.";
         try{
             float[] samples=null;
@@ -64,7 +68,7 @@ sealed class Dictation : IDisposable {
                 if(text.StartsWith("\r")){result.Append(text);continue;}
                 // Combine adjacent phrases for context. Never bridge discarded audio.
                 int length=part.Length;
-                if(refine&&!part.Learned&&length>0){
+                if(refine&&!part.Learned&&length>0&&!polish.SeparatePhrases){
                     while(i+1<parts.Count){
                         Part next=parts[i+1];
                         if(next.Learned||next.Start!=part.Start+length||next.Text.StartsWith("\r")||next.Length+length>25*32000)break;
@@ -81,17 +85,21 @@ sealed class Dictation : IDisposable {
                         byte[] pcm=audio.GetBuffer();
                         for(int n=0;n<count;n++)samples[n]=BitConverter.ToInt16(pcm,part.Start+n*2)/32768f;
                         if(size>count)Array.Clear(samples,count,size-count);
-                        string revised=client!=null?client.Run(samples,language,false,parakeet?count:size):parakeet?bird.Run(samples,count):engine.Run(samples,language,false,size);
+                        string revised=client!=null?client.Run(samples,language,false,parakeet?count:size,parakeet?"":hint):parakeet?bird.Run(samples,count):engine.Run(samples,language,false,size,hint);
+                        float score=client!=null?client.Confidence:engine!=null?engine.Confidence:-1;
+                        if(ConfidenceScore.Low(score,confidenceThreshold))unsure++;
                         if(client!=null&&client.Fallback!="")warning=client.Fallback;
                         if(!string.IsNullOrWhiteSpace(revised))text=revised;
                         else warning="Used live text for an empty final result.";
                     }catch(Exception){refine=false;warning="Final engine unavailable. Kept the live text for remaining phrases.";}
                 }else if(refine&&!part.Learned)warning="Kept live text for an unusually long phrase.";
-                text=words.Apply(text);
+                text=polish.Phrase(text,words,true);
+                if(text.Length==0)continue;
                 if(result.Length>0&&result[result.Length-1]!='\n'&&".,;:!?".IndexOf(text[0])<0)result.Append(' ');
                 result.Append(text);
             }
-            return result.ToString();
+            if(unsure>0)warning=(warning==""?"":warning+" ")+unsure+" final phrase(s) had low model confidence. Review text.";
+            return polish.Finish(result.ToString());
         }finally{if(engine!=null)engine.Dispose();if(bird!=null)bird.Dispose();if(client!=null)client.Dispose();}
     }
     public void Dispose(){
