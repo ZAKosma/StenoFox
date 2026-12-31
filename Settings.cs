@@ -104,7 +104,7 @@ sealed partial class Settings:OwnedForm {
         mode=Choice(0,"Activation",44,current.Hold?1:0,"Tap to start and stop","Hold to talk");
         output=Choice(0,"Insert text",88,current.Buffer?1:0,"After each phrase","When I stop");
         mode.SelectedIndexChanged+=delegate{Hint();};key.SelectedIndexChanged+=delegate{Hint();};
-        refine.Text="Whisper final pass   ·   offline, adds processing time";refine.Checked=current.WhisperFinal;
+        refine.Text="Accurate final pass   ·   offline, adds processing time";refine.Checked=current.WhisperFinal;
         commands.Text="Voice editing   ·   say each command separately";commands.Checked=current.Commands;
         Add(pages[0],refine,0,124,480,30);Add(pages[0],commands,0,156,480,30);
         output.SelectedIndexChanged+=delegate{Hint();};
@@ -175,7 +175,7 @@ sealed partial class Settings:OwnedForm {
         bool copyOnly=insertMethod==null?value.InsertMethod==2:insertMethod.SelectedIndex==2;
         output.Enabled=mode.SelectedIndex==0&&!copyOnly;
         refine.Enabled=commands.Enabled=!output.Enabled||output.SelectedIndex==1||(!wizard&&clickBuffer!=null&&clickBuffer.Checked);
-        note.Text=copyOnly?"Copy-only mode keeps a reviewable draft and never types into the active window.":!wizard&&clickBuffer!=null&&clickBuffer.Checked&&output.Enabled&&output.SelectedIndex==0?"Whisper and voice editing apply to bar clicks. The hotkey inserts each phrase.":!refine.Enabled?"Choose When I stop or Hold to talk to enable these options.":output.Enabled?"Tap "+key.Text+" once to listen. Tap again to finish.":"Hold "+key.Text+" while speaking. Release to insert. Clicking the bar always toggles recording.";
+        note.Text=copyOnly?"Copy-only mode keeps a reviewable draft and never types into the active window.":!wizard&&clickBuffer!=null&&clickBuffer.Checked&&output.Enabled&&output.SelectedIndex==0?"Final refinement and voice editing apply to bar clicks. The hotkey inserts each phrase.":!refine.Enabled?"Choose When I stop or Hold to talk to enable these options.":output.Enabled?"Tap "+key.Text+" once to listen. Tap again to finish.":"Hold "+key.Text+" while speaking. Release to insert. Clicking the bar always toggles recording.";
     }
     void Go(int n){
         StopTest();page=n;title.Text=heads[n];

@@ -1,0 +1,9 @@
+0.15.0 — optional neural engine milestone
+- Sherpa-ONNX 1.12.40 CPU integration with real Silero VAD.
+- Independent per-input VAD, optional RMS fallback; no filtering of Vosk audio.
+- Parakeet TDT 0.6B v3 INT8 multilingual final dictation; optional verified install.
+- Select Whisper Base or Small separately for conversation translation.
+- Automatic inference thread count respects available logical CPUs.
+- Model manager supports atomic, cancellable four-file Parakeet installs.
+- Existing recordings, personal data, Vosk live models and workflows retained.
+- GPU acceleration deferred; optional engines are off by default.

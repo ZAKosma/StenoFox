@@ -40,10 +40,10 @@ sealed class Dictation : IDisposable {
         parts.Add(p);
         return p.Text.StartsWith("\r")?"Added "+raw:p.Text;
     }
-    public string Render(Vocabulary words,string model,Func<bool> cancelled,Action<int,int> progress,out string warning){
+    public string Render(Vocabulary words,string model,Func<bool> cancelled,Action<int,int> progress,out string warning,bool parakeet=false){
         warning="";
         var result=new StringBuilder();
-        Translator engine=null;
+        Translator engine=null;Parakeet bird=null;
         bool refine=audio!=null&&!overflow;
         if(overflow)warning="Final pass limit reached. Used the live transcript.";
         try{
@@ -63,23 +63,23 @@ sealed class Dictation : IDisposable {
                 if(refine&&!part.Learned&&part.Length>0&&part.Length<=25*32000){
                     try{
                         progress(i+1,parts.Count);
-                        if(engine==null)engine=new Translator(model,workers);
+                        if(parakeet){if(bird==null)bird=new Parakeet(model,workers);}else if(engine==null)engine=new Translator(model,workers);
                         int count=length/2,size=Math.Max(17600,count);
                         if(samples==null||samples.Length<size)samples=new float[size];
                         byte[] pcm=audio.GetBuffer();
                         for(int n=0;n<count;n++)samples[n]=BitConverter.ToInt16(pcm,part.Start+n*2)/32768f;
                         if(size>count)Array.Clear(samples,count,size-count);
-                        string revised=engine.Run(samples,language,false,size);
+                        string revised=parakeet?bird.Run(samples,count):engine.Run(samples,language,false,size);
                         if(!string.IsNullOrWhiteSpace(revised))text=revised;
-                        else warning="Used live text for an empty Whisper result.";
-                    }catch(Exception){refine=false;warning="Whisper unavailable. Kept the live text for remaining phrases.";}
+                        else warning="Used live text for an empty final result.";
+                    }catch(Exception){refine=false;warning="Final engine unavailable. Kept the live text for remaining phrases.";}
                 }else if(refine&&!part.Learned)warning="Kept live text for an unusually long phrase.";
                 text=words.Apply(text);
                 if(result.Length>0&&result[result.Length-1]!='\n'&&".,;:!?".IndexOf(text[0])<0)result.Append(' ');
                 result.Append(text);
             }
             return result.ToString();
-        }finally{if(engine!=null)engine.Dispose();}
+        }finally{if(engine!=null)engine.Dispose();if(bird!=null)bird.Dispose();}
     }
     public void Dispose(){
         if(audio!=null){

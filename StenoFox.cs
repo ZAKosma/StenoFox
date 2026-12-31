@@ -212,8 +212,9 @@ partial class StenoFox : Form {
             session=new Session{Buffered=settingsDraft||opts.InsertMethod==2||(click&&opts.ClickBuffer)||opts.Buffer||Interaction.ReleaseStops(opts.Hold,clicked)};
             cancel=stopping=processing=false;progress="";
             bool edit=session.Buffered&&(opts.Commands||opts.WhisperFinal);
-            bool refine=edit&&opts.WhisperFinal&&IsProcessorFeaturePresent(40);
-            string fallback=edit&&opts.WhisperFinal&&!refine?"Whisper needs AVX2. Using live text.":"";
+            bool parakeet=opts.FinalModel==Parakeet.Id;
+            bool refine=edit&&opts.WhisperFinal&&(parakeet?Parakeet.Installed(Parakeet.Folder):IsProcessorFeaturePresent(40));
+            string fallback=edit&&opts.WhisperFinal&&!refine?(parakeet?"Parakeet model missing. Using live text.":"Whisper needs AVX2. Using live text."):"";
             idle.Stop();
             var q=pipe=new AudioPipe(1000*opts.DictationQueue/opts.Frame,opts.Frame*32);
             mic=new WaveInEvent{DeviceNumber=device,WaveFormat=new WaveFormat(16000,16,1),BufferMilliseconds=opts.Frame,NumberOfBuffers=4};
@@ -236,6 +237,7 @@ partial class StenoFox : Form {
                 try{
                     if(decoder==null)decoder=new Decoder(LanguageSupport.Model(Application.StartupPath,dictation.Language,opts.DictationModel));
                     decoder.Level=n=>level=n;decoder.Pause=opts.Pause;decoder.SpeechFloor=opts.SpeechFloor;decoder.Adaptive=opts.AdaptiveSpeech;
+                    using(var neural=new NeuralSpeech(Application.StartupPath,opts.NeuralVad,opts.Gate))
                     using(var pass=edit?new Dictation(refine,opts.Commands,opts.RefineSeconds,opts.Threads,dictation.Language):null){
                         decoder.Output=(s,final)=>{
                             string learned=final&&voice!=null?voice.Finish(personal,s):null;
@@ -244,6 +246,8 @@ partial class StenoFox : Form {
                             if(pass!=null&&final)s=pass.Commit(s,learned!=null);
                             Invoke((Action)(()=>Display(s,final,pass==null,raw)));
                         };
+                        decoder.Neural=neural;
+                        if(neural.Requested&&!neural.Active)Invoke((Action)(()=>Notice("Silero unavailable. Using RMS speech detection.")));
                         decoder.Begin();
                         q.Drain(data=>{
                             if(cancel)return;
@@ -256,8 +260,8 @@ partial class StenoFox : Form {
                         if(pass!=null&&!cancel){
                             Invoke((Action)delegate{processing=true;stopping=true;pulse.Stop();Invalidate();});
                             string warning;
-                            string text=pass.Render(vocab,LanguageSupport.Refinement(Application.StartupPath,opts.FinalModel),()=>cancel,
-                                (n,total)=>Invoke((Action)delegate{progress="Whisper   "+n+" / "+total;Invalidate();}),out warning);
+                            string text=pass.Render(vocab,parakeet?Parakeet.Folder:LanguageSupport.Refinement(Application.StartupPath,opts.FinalModel),()=>cancel,
+                                (n,total)=>Invoke((Action)delegate{progress=(parakeet?"Parakeet":"Whisper")+"   "+n+" / "+total;Invalidate();}),out warning,parakeet);
                             Invoke((Action)delegate{
                                 if(cancel)return;
                                 session.SetFinal(text);dictation.Source=text;
@@ -268,6 +272,7 @@ partial class StenoFox : Form {
                         }
                     }
                 }catch(Exception ex){error=ex;if(decoder!=null)decoder.End(true);}
+                if(decoder!=null)decoder.Neural=null;
                 if(voice!=null)voice.Reset();
                 BeginInvoke((Action)(()=>Finish(error)));
             });

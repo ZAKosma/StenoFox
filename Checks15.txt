@@ -1,0 +1,23 @@
+STENOFOX 0.15.0 CHECKS — Linux build environment
+Windows x64 .NET Framework 4.8 app and WindowsCheck cross-compiled.
+Pinned Sherpa-ONNX 1.12.40 Linux native CPU run:
+- Silero native model loaded, silence recognized, speech detected (78 frames;
+  301 ms to process the English fixture), returns to silence.
+- Missing model / disabled mode fall back; neural classification overrides RMS.
+- 20 detector create/use/dispose cycles completed. Not a long-duration leak test.
+- Parakeet cold model load + verification: 28,146 ms on this environment.
+- Parakeet inference on synthesized fixtures:
+  EN 1512 ms: Good morning. The meeting starts tomorrow at nine.
+  IT 1352 ms: Buongiorno, vorrei un caffè per favore.
+  ES 2136 ms: Buenas, necesito comprar una computadora.
+  FR 2083 ms: Bonjour, je vous donne un café avec bulet. (recognition errors)
+  Nonempty output is a smoke test; not an accuracy benchmark.
+- Verified model folder import, cancellation cleanup, removal, corrupt exact-length
+  rejection and preservation of independent model settings: 8 assertions.
+- Previous model/locale/integrity/gate regression tests: 42 assertions passed.
+- Windows runtime DLLs checked as x64 PE binaries. Windows GUI, microphone,
+  device compatibility, native memory endurance and performance not validated.
+- No GPU acceleration implemented. Silero and Parakeet are opt-in CPU paths.
+
+- Final-pass integration test: Italian Parakeet final + voice newline + learned
+  replacement preserved; missing engine kept live text. Passed.

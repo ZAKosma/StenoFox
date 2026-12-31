@@ -47,6 +47,7 @@ sealed class Decoder:IDisposable {
     string last="";
     readonly SpeechGate gate=new SpeechGate();
     public bool Adaptive=false;
+    public NeuralSpeech Neural;
     public int Pause=800,SpeechFloor=260;
     public Action<string,bool> Output;
     public Action<int> Level;
@@ -82,7 +83,8 @@ sealed class Decoder:IDisposable {
         for(int i=0;i<pcm.Length;i+=2){double v=BitConverter.ToInt16(pcm,i);sum+=v*v;}
         int rms=(int)Math.Sqrt(sum/Math.Max(1,pcm.Length/2));
         if(Level!=null)Level(Math.Min(100,(int)(Math.Sqrt(rms)*1.6)));
-        gate.Observe(rms,pcm.Length/32,SpeechFloor,Adaptive);
+        bool? voice=Neural==null?null:Neural.Observe(pcm,0,pcm.Length);
+        gate.Observe(rms,pcm.Length/32,SpeechFloor,Adaptive,voice);
         int state=vosk_recognizer_accept_waveform(r,pcm,pcm.Length);
         if(state<0)throw new Exception("Audio recognition failed.");
         if(state==1){Commit(vosk_recognizer_result(r));return;}

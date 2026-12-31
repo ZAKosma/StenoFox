@@ -13,6 +13,7 @@ sealed class SpeechModel {
     public override string ToString(){return Title;}
     public string Managed(string storage){return Path.Combine(storage,Id);}
     public bool Valid(string path){
+        if(Id==Parakeet.Id)return Parakeet.Installed(path);
         if(Final)return File.Exists(path)&&new FileInfo(path).Length==Bytes;
         if(Id=="pt-small"&&File.Exists(Path.Combine(path,"final.mdl"))&&File.Exists(Path.Combine(path,"HCLr.fst"))&&File.Exists(Path.Combine(path,"Gr.fst"))&&File.Exists(Path.Combine(path,"mfcc.conf")))return true;
         return File.Exists(Path.Combine(path,"am","final.mdl"))&&File.Exists(Path.Combine(path,"conf","model.conf"))&&Directory.Exists(Path.Combine(path,"graph"));

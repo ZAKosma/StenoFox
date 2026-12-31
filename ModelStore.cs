@@ -8,6 +8,7 @@ using System.Threading;
 static class ModelStore {
     public static string Destination(SpeechModel model,string storage){return model.Managed(storage);}
     public static void Install(SpeechModel model,string storage,string source,CancellationToken cancel,Action<int,string> progress){
+        if(model==Parakeet.Catalog){InstallParakeet(storage,source,cancel,progress);return;}
         if(!LanguageSupport.Models.ContainsModel(model))throw new ArgumentException("Unknown model.");
         Directory.CreateDirectory(storage);
         string work=Path.Combine(storage,".install-"+Guid.NewGuid().ToString("N"));
@@ -59,6 +60,38 @@ static class ModelStore {
             if(model.Final)File.Move(output,final);else Directory.Move(output,final);
         }finally{try{Directory.Delete(work,true);}catch(IOException){}catch(UnauthorizedAccessException){}}
     }
+    static void InstallParakeet(string storage,string source,CancellationToken cancel,Action<int,string> progress){
+        Directory.CreateDirectory(storage);
+        string work=Path.Combine(storage,".install-"+Guid.NewGuid().ToString("N"));
+        string final=Path.Combine(storage,Parakeet.Id);
+        Directory.CreateDirectory(work);
+        try{
+            for(int i=0;i<Parakeet.Files.Length;i++){
+                cancel.ThrowIfCancellationRequested();
+                string name=Parakeet.Files[i],path=Path.Combine(work,name);
+                long size=Parakeet.Sizes[i];
+                long before=0;for(int j=0;j<i;j++)before+=Parakeet.Sizes[j];
+                Action<int,string> report=(n,s)=>progress((int)((before+size*n/100)*100/Parakeet.Catalog.Bytes),name+" · "+s);
+                if(source!=null){using(var input=File.OpenRead(Path.Combine(source,name)))Copy(input,path,size,cancel,report);}
+                else{
+                    var request=(HttpWebRequest)WebRequest.Create(Parakeet.Url+name+"?download=true");
+                    request.Timeout=30000;request.ReadWriteTimeout=30000;
+                    using(cancel.Register(()=>request.Abort()))
+                    using(var response=request.GetResponse()){
+                        if(response.ResponseUri.Scheme!="https")throw new IOException("Insecure download redirect.");
+                        using(var input=response.GetResponseStream())Copy(input,path,size,cancel,report);
+                    }
+                }
+                using(var f=File.OpenRead(path))using(var h=SHA256.Create()){
+                    if(BitConverter.ToString(h.ComputeHash(f)).Replace("-","").ToLowerInvariant()!=Parakeet.Hashes[i])
+                        throw new IOException("Checksum mismatch: "+name);
+                }
+            }
+            cancel.ThrowIfCancellationRequested();
+            if(Directory.Exists(final)||File.Exists(final))throw new IOException("Remove the existing model first.");
+            Directory.Move(work,final);
+        }finally{try{if(Directory.Exists(work))Directory.Delete(work,true);}catch(IOException){}catch(UnauthorizedAccessException){}}
+    }
     static bool ContainsModel(this SpeechModel[] models,SpeechModel model){return Array.IndexOf(models,model)>=0;}
     static void Copy(Stream source,string path,long size,CancellationToken cancel,Action<int,string> progress){
         using(var output=new FileStream(path,FileMode.CreateNew)){
@@ -74,6 +107,6 @@ static class ModelStore {
     }
     public static void Remove(SpeechModel model,string storage){
         string path=Destination(model,storage);
-        if(model.Final)File.Delete(path);else if(Directory.Exists(path))Directory.Delete(path,true);
+        if(model.Final&&model.Id!=Parakeet.Id)File.Delete(path);else if(Directory.Exists(path))Directory.Delete(path,true);
     }
 }

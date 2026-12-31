@@ -1,0 +1,16 @@
+StenoFox 0.15.0 — Windows x64 update
+1. Exit StenoFox from the tray.
+2. Back up the existing installation folder. Extract the update into that folder,
+   replacing the EXE, helper DLLs and related update files. Keep your previous
+   Vosk/Whisper native DLLs and existing models. No data directories are deleted.
+3. Start StenoFox. Existing preferences and history are retained.
+4. Optional: Settings > Advanced > Use Silero neural speech detection.
+   The small VAD model and pinned CPU runtime are included. Uncheck to restore RMS.
+5. Optional: tray > Speech models > Parakeet V3 INT8 > Download (671 MB), or
+   Import folder using the four exact model files listed in Parakeet.cs.
+   Use selected enables buffered final refinement. Vosk still provides preview.
+6. Settings > Performance: choose the final engine and conversation Whisper model.
+   Parakeet is final dictation only, not translation. No GPU runtime is included.
+   Cold model loading may take tens of seconds; keep Whisper or Vosk for low latency.
+This is not a standalone installer; it requires a prior complete installation.
+Windows GUI, physical mic, and endurance testing remain outstanding.

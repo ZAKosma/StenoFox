@@ -9,7 +9,7 @@ Your personal offline stenographer. A lightweight Windows dictation and conversa
 ## Features
 
 - Live dictation: English, Italian, Spanish, French, German, Portuguese (experimental)
-- Optional multilingual Whisper final refinement (Small or Base Q5)
+- Optional multilingual final refinement (Whisper Small/Base Q5 or Parakeet V3 INT8)
 - Configurable shortcuts, text insertion and live transcript previews
 - Speech model manager with verified downloads and offline imports
 - Offline multilingual conversation transcription and English translation
@@ -19,13 +19,13 @@ Your personal offline stenographer. A lightweight Windows dictation and conversa
 
 ## Windows installation
 
-0.14.0 is an update to the existing complete 0.12.0/0.13.0 installation. Close StenoFox and extract the update into its folder. Preserve the native DLLs, existing English/Italian model directories, small-q5.bin and speaker model. Windows x64, .NET Framework 4.8 and a microphone are required. Whisper requires AVX2 and the matching x64 Visual C++ runtime. The preview is unsigned.
+0.15.0 is an update to the existing complete 0.12.0/0.13.0 installation. Close StenoFox and extract the update into its folder. Preserve the native DLLs, existing English/Italian model directories, small-q5.bin and speaker model. Windows x64, .NET Framework 4.8 and a microphone are required. Whisper requires AVX2 and the matching x64 Visual C++ runtime. The preview is unsigned.
 
 Use the tray **Speech models** menu to download a model or import its exact upstream ZIP/BIN, then activate it. Downloaded models are stored under %LOCALAPPDATA%\StenoFox\Models. Legacy installation model folders remain supported. Every managed import is checked against an exact byte count and pinned SHA-256, staged and atomically activated. Speech is not uploaded.
 
 ### Model selection
 
-Choose the language and live model in Settings > Dictation. Portuguese is experimental: the upstream lightweight model has materially weaker reported accuracy, and our first synthetic fixture produced no transcript. The manager can install six lightweight models and an enhanced English model. Settings > Performance selects the optional Whisper Base Q5 final pass or the existing Small Q5. The original Small is still used for conversations. Base is a smaller, potentially faster alternative, not a guaranteed accuracy improvement.
+Choose the language and live model in Settings > Dictation. Portuguese is experimental: the upstream lightweight model has materially weaker reported accuracy, and our first synthetic fixture produced no transcript. The manager can install six lightweight models and an enhanced English model. Settings > Performance selects the optional Whisper Base Q5 final pass or the existing Small Q5. Choose Small or Base separately for conversations in Performance. Base is a smaller, potentially faster alternative, not a guaranteed accuracy improvement.
 
 | Live language | Model |
 |---|---|
@@ -38,13 +38,13 @@ Choose the language and live model in Settings > Dictation. Portuguese is experi
 
 Voice edits are language-dependent and work in buffered dictation. Settings lists the commands; say each command separately. Each language retains an independent pronunciation profile. Contacts and dictionary are shared.
 
-Automatic insertion routes supported Notepad controls via native editor messages and otherwise uses Unicode. Unicode-only and clipboard-and-review modes are selectable under Advanced. Copy-only does not type into another application and retains the held draft for review. The adaptive silence threshold is a conservative RMS-based endpoint heuristic, not Silero VAD.
+Automatic insertion routes supported Notepad controls via native editor messages and otherwise uses Unicode. Unicode-only and clipboard-and-review modes are selectable under Advanced. Copy-only does not type into another application and retains the held draft for review. The optional Silero neural VAD uses Sherpa-ONNX on CPU. Enable it in Advanced. Dictation still sends every frame to Vosk; conversation segmentation uses the selected detector. Missing model or managed initialization failures fall back to RMS.
 
 ## Build
 
-Obtain the matching complete 0.12.0 release package; copy NAudio.dll and the native Vosk/Whisper DLLs, small-q5.bin, model/ and vosk-model-spk-0.4/ alongside this source. Optional model packs can be installed via the application. Run Rebuild.cmd to compile the Windows x64 .NET Framework app and RebuildCheck.cmd to compile diagnostics. Use the matching Whisper ABI.
+Obtain the matching complete 0.12.0 release package; copy NAudio.dll and the native Vosk/Whisper DLLs, small-q5.bin, model/ and vosk-model-spk-0.4/ alongside this source. Optional model packs can be installed via the application. Run Rebuild.cmd to compile the Windows x64 .NET Framework app and RebuildCheck.cmd to compile diagnostics. Use the matching Whisper ABI. Copy sherpa-onnx.dll (net45), sherpa-onnx-c-api.dll, onnxruntime.dll from the pinned NuGet version 1.12.40, and the pinned Silero model from the update. See Neural-NOTICES.txt.
 
-See Checks14.txt for regression results. Native Windows GUI/audio/DPAPI testing and long-running resource tests remain necessary. See earlier checks for previous milestones.
+See Checks15.txt for regression results. Native Windows GUI/audio/DPAPI testing and long-running resource tests remain necessary. See earlier checks for previous milestones.
 
 ## Local data
 
@@ -61,3 +61,7 @@ StenoFox is MIT-licensed. The Vosk models listed above are Apache 2.0. The exist
 - https://www.nuget.org/packages/NAudio/1.10.0
 
 Model catalog pins are in LanguageSupport.cs. Verify each upstream model license before expanding the catalog.
+
+## Optional neural engine
+
+Parakeet V3 INT8 is a CPU-only, non-streaming final refinement option. From Speech models, download or import the verified four-file model folder (671 MB), then choose Use selected. It retains Vosk live preview, vocabulary, voice commands, and recovered text; empty/failed managed final results use live text. Existing language selection still determines Vosk live recognition; Parakeet detects its supported European languages. Translation remains Whisper-only. Cold loads can take tens of seconds; use existing Whisper or Vosk-only settings for low resource usage. GPU acceleration and Windows endurance measurements remain future work.
