@@ -1,0 +1,46 @@
+StenoFox 0.20.0 — Windows release candidate (unsigned)
+
+UPDATE AN EXISTING COMPLETE 0.19.0 INSTALLATION
+1. Back up your existing application folder and local data independently.
+2. Quit StenoFox via its tray menu. Wait for its inference process to exit.
+3. Extract this ZIP into a NEW separate directory, not the StenoFox folder.
+4. Run Update.cmd and enter the full existing installation directory, without
+   quotes, or run Update.cmd "C:\path\to\StenoFox" from Command Prompt.
+   The helper verifies five managed payload files against Release.sha256,
+   saves originals and stages replacements before making changes.
+5. Launch StenoFox.exe from the existing installation folder. Keep this
+   extracted update directory for rollback and uninstall.
+
+If updating fails or is interrupted, close StenoFox and run Rollback.cmd
+against the existing installation. This restores the newest active backup.
+The tool automatically attempts rollback on a caught replacement error.
+Backup directories (.stenofox-backup-*) remain until you deliberately remove
+them; do not remove them until you have verified the update. Repeated updates
+consume extra disk space. A backup made before journal creation can be
+removed after verifying no files were replaced. File replacement is per-file,
+not a guarantee of surviving catastrophic power or disk failure.
+
+Uninstall.cmd removes only StenoFox executables and the matching current-user
+startup entry after explicit confirmation. Models, DLLs, saved transcripts,
+settings, recordings, diagnostics and backups remain. This is intentionally
+not a full data wipe. Keep a copy of this ZIP's tools outside the install.
+
+The manifest detects damaged payloads; it is not a digital signature.
+Do not run an update from an untrusted source. Do not run elevated unless
+the install directory genuinely requires it. This does not bootstrap a new
+installation: a complete prior runtime/model bundle is still required.
+
+TESTING
+Run WindowsCheck.exe 50 from the existing installation directory for
+local Edit/RichEdit, DPAPI archive, audio seeking, recovery and repeated
+dialog opening/closing. Optional cycle argument: 1–500.
+Compare handles, GDI/USER counts, and private memory after warm-up.
+No microphone is used. This is a diagnostic, not a leak-free certification.
+Tray > Diagnostics: refresh, copy or clear a local report with OS/runtime,
+process memory and handles plus bounded event history. It contains no
+transcript, audio, exception message or full path. No automatic uploads.
+
+Manually test actual microphone/audio, hotkeys across elevated and ordinary
+apps, Notepad, 100/150/200% scaling, mixed-DPI displays and screen reader,
+CPU and optional CUDA recognition, suspend/resume and 2-hour recording.
+Do not treat this candidate as production-certified until these pass.

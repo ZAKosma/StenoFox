@@ -19,7 +19,9 @@ Your personal offline stenographer. A lightweight Windows dictation and conversa
 
 ## Windows installation
 
-0.19.0 is an update to an existing complete 0.18.0 installation. See INSTALL-0.19.0.txt for productivity setup. Worker protocol is unchanged from 0.17.0. Close StenoFox and extract the update into its folder. Preserve the native DLLs, existing English/Italian model directories, small-q5.bin and speaker model. Windows x64 and .NET Framework 4.8 are required; microphone modes also need a microphone. Whisper requires AVX2 and the matching x64 Visual C++ runtime. The preview is unsigned.
+0.20.0 is an unsigned release candidate for an existing complete 0.19.0 installation. Quit StenoFox, extract the update into a **separate folder**, then run Update.cmd and select the existing application directory. The helper verifies payload hashes, backs up originals and stages replacements. Rollback.cmd restores the most recent backup; Uninstall.cmd conservatively removes executables while retaining data and models. See INSTALL-0.20.0.txt. The worker protocol and archive formats are unchanged. Windows x64/.NET Framework 4.8 required. Native Windows validation remains pending.
+
+Tray > Diagnostics shows local event categories (no transcript or audio), process memory and handles. Events are bounded to two rotating files; copy/clear controls are explicit. Run WindowsCheck.exe with a cycle count from 1 to 500 (default 50) for local insertion, protected storage and repeated dialog tests.
 
 Use the tray **Speech models** menu to download a model or import its exact upstream ZIP/BIN, then activate it. Downloaded models are stored under %LOCALAPPDATA%\StenoFox\Models. Legacy installation model folders remain supported. Every managed import is checked against an exact byte count and pinned SHA-256, staged and atomically activated. Speech is not uploaded.
 

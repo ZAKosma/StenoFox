@@ -1,0 +1,10 @@
+0.20.0 — Windows release candidate
+- Verified portable update with staged payloads, original-file backup,
+  automatic rollback on caught failures and manual interrupted-update recovery.
+- Conservative executable uninstall; retains data, models and backups.
+- Local bounded diagnostics and copy/clear report from tray.
+- Dialog work-area containment and accessible names for basic controls.
+- WindowsCheck configurable 1–500 cycles, including productivity, notes
+  and contact-link dialogs in addition to existing checks.
+- No speech engine, archive format or worker protocol changes.
+- Cross-compiled; Linux transaction tests passed. Native Windows testing pending.

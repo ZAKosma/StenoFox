@@ -17,11 +17,14 @@ partial class StenoFox : Form {
         using(var mutex=new System.Threading.Mutex(true,@"Local\VoxKeyTray",out created)){
             if(!created){MessageBox.Show("Quit the running copy of StenoFox first.");return;}
             SetProcessDPIAware();Application.EnableVisualStyles();
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+            AppDomain.CurrentDomain.UnhandledException+=delegate(object o,UnhandledExceptionEventArgs e){Diagnostics.Write("unhandled",e.ExceptionObject as Exception);};
+            Diagnostics.Write("start",null);
             try {
                 using(var app=new StenoFox()){
                     app.Init();Application.Run();
                 }
-            }catch(Exception ex){MessageBox.Show(ex.Message,"StenoFox");}
+            }catch(Exception ex){Diagnostics.Write("fatal-ui",ex);MessageBox.Show(ex.Message,"StenoFox");}finally{Diagnostics.Write("exit",null);}
         }
     }
     readonly NotifyIcon tray=new NotifyIcon{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath)};
@@ -138,6 +141,7 @@ partial class StenoFox : Form {
         var trainer=menu.Items.Add("My pronunciation",null,delegate{Train(opts.Mic,opts.DictationCode);});
         var productivityMenu=menu.Items.Add("Productivity profiles && shortcuts",null,delegate{OpenProductivity();});
         var setup=menu.Items.Add("Settings",null,delegate{Configure(false);});
+        var diagnostic=menu.Items.Add("Diagnostics",null,delegate{using(var f=new DiagnosticsWindow())f.ShowDialog();});
         var guide=menu.Items.Add("Run setup again",null,delegate{Configure(true);});
         var reset=menu.Items.Add("Show and center bar",null,delegate{opts.X=opts.Y=int.MinValue;opts.HideIdle=false;opts.Sync(true);Place();});
         var review=menu.Items.Add("Review unsent text",null,delegate{Review();});
@@ -154,6 +158,7 @@ partial class StenoFox : Form {
             once.Text=!opts.KeepDictation?"Recording requires dictation history":opts.RecordDictation?"Recording all dictations · Settings > Audio":"Record next dictation";
             once.Enabled=opts.KeepDictation&&!opts.RecordDictation&&session==null&&!dialog;
             productivityMenu.Enabled=dictionary.Enabled=contacts.Enabled=insights.Enabled=trainer.Enabled=rescue.Enabled=translate.Enabled=library.Enabled=reset.Enabled=guide.Enabled=setup.Enabled=quit.Enabled=session==null&&!dialog;
+            diagnostic.Enabled=session==null&&!dialog;
             stop.Enabled=session!=null&&!stopping;
             review.Enabled=draft!=""&&setup.Enabled;
         };
@@ -369,7 +374,7 @@ partial class StenoFox : Form {
         target=null;vocab=null;EndPreview();dictation=null;session=null;sessionOptions=null;sessionProfile="";
         if(preferences!=null)preferences.Recording(false);
         Place();
-        if(error!=null)MessageBox.Show(error.Message,"StenoFox");
+        if(error!=null){Diagnostics.Write("dictation-error",error);MessageBox.Show(error.Message,"StenoFox");}
         if(draft!="")Review();
     }
     void SetDraft(string text){

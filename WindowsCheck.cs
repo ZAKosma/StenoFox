@@ -8,7 +8,9 @@ using System.Runtime.InteropServices;
 // Standalone, opt-in test. No client data or microphone capture.
 static class WindowsCheck {
     [DllImport("user32.dll")] static extern int GetGuiResources(IntPtr process,uint kind);
-    [STAThread] static int Main(){
+    [STAThread] static int Main(string[] args){
+        int cycles=50;
+        if(args.Length>0&&(!Int32.TryParse(args[0],out cycles)||cycles<1||cycles>500)){Console.Error.WriteLine("Cycle count must be 1–500.");return 2;}
         Application.EnableVisualStyles();
         string scratch=Path.Combine(Path.GetTempPath(),"StenoFox-check-"+Guid.NewGuid().ToString("N"));
         try{
@@ -49,9 +51,12 @@ static class WindowsCheck {
             var opts=new Options();
             using(var proc=Process.GetCurrentProcess()){
                 Console.WriteLine("cycle,handles,GDI,USER,private_KiB");
-                for(int i=1;i<=50;i++){
+                for(int i=1;i<=cycles;i++){
                     using(var personal=new PersonalView(db,i%3)){personal.Show();Application.DoEvents();personal.Close();}
                     using(var tags=new SpeakerLabels(TurnTags.Prefix(0,1,"es")+"Hola",TurnTags.Prefix(0,1,"es")+"Hello")){tags.Show();Application.DoEvents();tags.Close();}
+                    using(var productivity=new ProductivityWindow(db)){productivity.Show();Application.DoEvents();productivity.Close();}
+                    using(var notes=new NotesWindow(db,clipEntry)){notes.Show();Application.DoEvents();notes.Close();}
+                    using(var contacts=new ContactLinksWindow(db,clipEntry)){contacts.Show();Application.DoEvents();contacts.Close();}
                     using(var library=new History(db)){library.Show();Application.DoEvents();library.Close();}
                     using(var view=new Desk(db,opts,false)){view.Show();Application.DoEvents();view.Close();}
                     using(var full=new Settings(opts,false,x=>true)){
@@ -64,7 +69,7 @@ static class WindowsCheck {
                     }
                     using(var settings=new Settings(opts,true,x=>true)){settings.Show();Application.DoEvents();settings.Close();}
                     Application.DoEvents();
-                    if(i%5==0){
+                    if(i%5==0||i==cycles){
                         GC.Collect();GC.WaitForPendingFinalizers();GC.Collect();Application.DoEvents();
                         proc.Refresh();
                         Console.WriteLine("{0},{1},{2},{3},{4}",i,proc.HandleCount,GetGuiResources(proc.Handle,0),
