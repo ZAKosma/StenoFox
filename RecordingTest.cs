@@ -6,7 +6,7 @@ class RecordingTest {
  static void Main(){
     string root=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
     try{
-        var db=new Archive(root,b=>b.Reverse().ToArray(),b=>b.Reverse().ToArray());
+        var db=new Archive(root,raw=>raw.Reverse().ToArray(),raw=>raw.Reverse().ToArray());
         Check(Replay.Timestamp("One\r\n[00:01:12 | Speaker 2 | en] Hello",9)==72*32000);
         Check(Replay.Timestamp("[00:01:12 | Speaker 1] Hello",16)==-1);
         var e=new Entry{Title="test",Source="text"};db.Save(e);

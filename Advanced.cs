@@ -66,7 +66,7 @@ sealed partial class Settings {
         Default(1,()=>{mic.SelectedIndex=profile.SelectedIndex=0;pause.SelectedIndex=2;});
         Default(2,()=>{view.SelectedIndex=idle.SelectedIndex=0;alpha.Value=88;lines.SelectedIndex=2;size.SelectedIndex=1;});
         Default(3,()=>reviewFirst.Checked=false);
-        var conv=Pick(4,0,"Mode","ConversationMode",new[]{0,1,2},Options.Modes);
+        var conv=Pick(4,0,"Mode","ConversationMode",new[]{0,1,2,3,4},Options.Modes);
         Pick(4,45,"Language","Spoken",Options.Codes,Options.Languages);
         var inputs=Options.Devices();
         foreach(string id in new[]{value.ConversationInput,value.SecondInput})if(!inputs.Contains(id))inputs.Add(id);
@@ -78,7 +78,7 @@ sealed partial class Settings {
         conv.SelectedIndexChanged+=delegate{second.Enabled=conv.SelectedIndex==1;};
         Pick(4,180,"Turn pause","TurnPause",new[]{320,500,720,960,1280},"320 ms","500 ms · standard","720 ms","960 ms","1.28 seconds");
         Pick(4,225,"Max turn","TurnLength",new[]{4,7,10,15},"4 seconds","7 seconds · standard","10 seconds","15 seconds");
-        LabelAt(pages[4],"Auto checks the language for each turn. For overlapping speech choose two isolated devices.",278);
+        LabelAt(pages[4],"Auto checks language each turn. System audio uses the Windows default playback device; mic + system keeps sources separate.",278);
         Pick(5,0,"Voice limit","SpeakerLimit",new[]{2,3,4,5,6,7,8});
         Pick(5,48,"Matching","MatchStyle",new[]{0,1,2},"Group similar voices","Balanced","Separate similar voices");
         LabelAt(pages[5],"If one speaker gets several numbers, try grouping. If two people share a number, try separating.",98);

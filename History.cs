@@ -18,7 +18,7 @@ sealed class History:OwnedForm {
     readonly RichTextBox src=new RichTextBox(),en=new RichTextBox();
     readonly ListBox list=new ListBox();
     readonly Button[] filters={new Button(),new Button(),new Button()};
-    readonly Button pair=new Button(),original=new Button(),translated=new Button(),restore=new Button(),focus=new Button(),copy=new Button();
+    readonly Button timeline=new Button(),pair=new Button(),original=new Button(),translated=new Button(),restore=new Button(),focus=new Button(),copy=new Button();
     readonly Timer autosave=new Timer{Interval=950};
     readonly ToolTip hints=new ToolTip();
     readonly Font bold,small;
@@ -107,6 +107,7 @@ sealed class History:OwnedForm {
             try{Clipboard.SetText(Editing.Windows(en.Text+"\n\n"+src.Text));status.Text="Copied both texts";}
             catch{status.Text="Clipboard busy";}
         },pair);
+        ActionButton(paper,"Timeline",336,0,89,OpenTimeline,timeline);
         paper.Controls.Add(player);player.Font=small;
         player.Removed=delegate{LayoutEditor();list.Invalidate();status.Text="Recording removed";};
         pad.BackColor=rail;paper.Controls.Add(pad);
@@ -131,6 +132,16 @@ sealed class History:OwnedForm {
         Filter();if(rows.Count>0)Open(rows[0]);else LayoutEditor();
     }
     readonly Button save,remove,recovery;
+    void OpenTimeline(){
+        if(row==null||!row.Conversation)return;
+        var field=TurnTags.Tag.IsMatch(editor.Text)?editor:src;
+        if(!TurnTags.Tag.IsMatch(field.Text)){status.Text="No speaker timestamps.";return;}
+        using(var f=new TurnBrowser(field.Text,player.Attached)){
+            if(f.ShowDialog(this)!=DialogResult.OK)return;
+            Switch(field);field.Focus();field.Select(f.Selected.Index,f.Selected.Length);field.ScrollToCaret();
+            if(f.Listen)player.PlayFrom(f.Selected.Seconds*32000);
+        }
+    }
     void MyWords(){
         if(!Save())return;
         try{
@@ -165,7 +176,7 @@ sealed class History:OwnedForm {
         finder.Visible=showFind;At(finder,0,138,pw,58);
         int y=showFind?202:140;
         At(original,0,y,112,32);At(translated,118,y,104,32);
-        At(pair,230,y,99,32);At(stats,336,y,pw-336,32);stats.TextAlign=ContentAlignment.MiddleRight;
+        At(pair,230,y,99,32);timeline.Visible=row!=null&&row.Conversation;At(timeline,336,y,89,32);At(stats,timeline.Visible?432:336,y,Math.Max(1,pw-(timeline.Visible?432:336)),32);stats.TextAlign=ContentAlignment.MiddleRight;
         if(player.Attached){At(player,0,y+39,pw,35);y+=40;}
         At(pad,0,y+43,pw,h-y-135);
         foreach(var t in new[]{src,en})At(t,18,14,pw-28,h-y-163);

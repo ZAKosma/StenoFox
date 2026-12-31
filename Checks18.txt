@@ -1,0 +1,45 @@
+StenoFox 0.18.0 — verification
+
+Windows x64 .NET Framework binaries cross-compiled successfully.
+Managed audio, indexing, vocabulary, clustering and translation control tests:
+PASS 48 kHz float stereo folds to 16 kHz PCM
+PASS resampling invariant across callback boundaries
+PASS 44.1 kHz PCM exact sample count
+PASS 24-bit signed extremes
+PASS nonfinite float safe
+PASS silent loopback gaps and timeline aligned
+PASS bounded queue frame batching
+PASS two simulated minutes of continuous audio retain exact duration
+PASS speaker hints isolated and unknown speaker unprompted
+PASS timeline chronological despite completion order
+PASS timeline text speaker and language search
+PASS timeline selection stays tied to original exact offset
+PASS paired transcript navigation matches generated tags
+PASS long recording timestamp navigation
+PASS voice centroid does not mutate caller embedding
+PASS invalid embeddings unassigned
+PASS ambiguous embeddings avoid confident assignment
+PASS stable speaker IDs across turns
+PASS English original skips redundant translation decode
+PASS Italian turn translated using detected language
+PASS translation failure returns aligned placeholder
+PASS fixed language respected and invalid tag sanitized
+PASS new call modes persist
+23 checks passed.
+
+Native CPU integration (Whisper Base Q5; simulated 48 kHz float stereo endpoint):
+PASS simulated system audio → native Whisper auto language → English single pass: Good morning, the meeting starts tomorrow at 9.
+
+Regression suites:
+Simultaneous channel isolation, phrase timestamps, uncertain speaker, session reset, label correction and whole-speaker rename passed.
+PCM replay, seek across blocks, end of stream, partial tail and cancelled recording passed.
+Edited transcript, recovered audio, permanent audio removal and unequal dual-input mix passed.
+Recovery expiry and cleanup after write failure passed.
+
+Windows validation checklist (not run in this Linux environment):
+- Open conversation mode selector, verify system-only requires no microphone.
+- Play speech through default endpoint, test quiet gaps, stop and start again.
+- Test mic + output using headphones; verify different languages, independent track tags, alignment and replay.
+- Test 44.1/48 kHz, endpoint removal, permission, queue overflow, recovery and UI navigation.
+- Test overnight recording memory, CPU and handle counts; no memory-leak guarantee.
+Managed multilingual branching tested with mock text; real native integration fixture is English only.

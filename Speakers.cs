@@ -37,10 +37,11 @@ sealed class VoiceMap:IDisposable {
         }catch{Dispose();throw;}
     }
     public int Identify(float[] pcm,int count){
+        if(pcm==null||count<1||count>pcm.Length||count>bytes.Length/2)throw new ArgumentOutOfRangeException("count");
         var r=vosk_recognizer_new_spk(model,16000,speaker);
         if(r==IntPtr.Zero)throw new Exception("Could not initialize voice tracking.");
         try{
-            for(int i=0;i<count;i++){short v=(short)(pcm[i]*32768);bytes[2*i]=(byte)v;bytes[2*i+1]=(byte)(v>>8);}
+            for(int i=0;i<count;i++){short v=(short)Math.Max(-32768,Math.Min(32767,float.IsNaN(pcm[i])?0:pcm[i]*32768));bytes[2*i]=(byte)v;bytes[2*i+1]=(byte)(v>>8);}
             if(vosk_recognizer_accept_waveform(r,bytes,count*2)<0)return 0;
             var ptr=vosk_recognizer_final_result(r);
             if(ptr==IntPtr.Zero)return 0;
@@ -71,7 +72,10 @@ sealed class Clusters {
         return true;
     }
     public int Assign(float[] v,int frames){
-        if(v==null||frames<65||!Normalize(v))return 0;
+        LastSimilarity=-2;
+        if(v==null||v.Length==0||frames<65||v.Length>4096)return 0;
+        v=(float[])v.Clone();
+        if(!Normalize(v))return 0;
         double best=-2,next=-2;int match=-1;
         for(int i=0;i<centers.Count;i++){
             if(v.Length!=centers[i].Length)return 0;
@@ -85,9 +89,10 @@ sealed class Clusters {
             centers.Add(v);return centers.Count;
         }
         if(best<.66+bias||best-next<.07)return 0;
-        if(best>.72&&frames>=130){
+        if(best>.72&&best-next>=.12&&frames>=130){
             var c=centers[match];
-            for(int i=0;i<v.Length;i++)c[i]=.8f*c[i]+.2f*v[i];
+            float mix=best>.85?.2f:.08f;
+            for(int i=0;i<v.Length;i++)c[i]=(1-mix)*c[i]+mix*v[i];
             Normalize(c);
         }
         return match+1;
