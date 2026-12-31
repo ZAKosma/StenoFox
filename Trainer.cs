@@ -8,7 +8,7 @@ using NAudio.Wave;
 
 static class VoiceStore {
     static readonly string Dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"VoxKey");
-    static string ProfilePath(string language){return Path.Combine(Dir,LanguageSupport.Normalize(language)=="it"?"pronunciations-it.vkp":"pronunciations.vkp");}
+    static string ProfilePath(string language){return Path.Combine(Dir,LanguageSupport.Normalize(language)=="en"?"pronunciations.vkp":"pronunciations-"+LanguageSupport.Normalize(language)+".vkp");}
     public static VoiceSamples Read(string language="en"){
         string FileName=ProfilePath(language);
         if(!File.Exists(FileName))return new VoiceSamples();
@@ -32,7 +32,7 @@ partial class StenoFox {
         dialog=true;Hide();ReleaseDecoder();
         try{
             if(preferences!=null)preferences.StopTest();
-            using(var f=new Trainer(device,"",language))f.ShowDialog(preferences);
+            using(var f=new Trainer(device,"",language,language==opts.DictationCode?opts.DictationModel:""))f.ShowDialog(preferences);
         }catch(Exception ex){MessageBox.Show(ex.Message,"Voice training");}
         finally{personal=null;dialog=false;Place();}
     }
@@ -48,7 +48,7 @@ sealed class Trainer:OwnedForm {
     readonly ProgressBar meter=new ProgressBar();
     readonly Timer timer=new Timer{Interval=60};
     readonly VoiceSamples profile;
-    readonly string language;
+    readonly string language,modelId;
     readonly string device;
     readonly byte[] pcm=new byte[160000];
     WaveInEvent mic;
@@ -66,7 +66,8 @@ sealed class Trainer:OwnedForm {
         b.Click+=delegate{try{act();}catch(Exception ex){MessageBox.Show(ex.Message,"Voice training");}};
         Put(b,x,y,width,38);
     }
-    public Trainer(string name,string initial="",string code="en"){
+    public Trainer(string name,string initial="",string code="en",string model=""){
+        modelId=model;
         language=LanguageSupport.Normalize(code);
         profile=VoiceStore.Read(language);
         Own(timer);device=name;
@@ -172,7 +173,7 @@ sealed class Trainer:OwnedForm {
     Take Analyze(int bytes){
         var shape=Take.Extract(pcm,0,bytes/2);
         if(shape==null)throw new Exception("Use a clear phrase between 0.2 and 4 seconds.");
-        if(decoder==null)decoder=new Decoder(LanguageSupport.Model(Application.StartupPath,language));
+        if(decoder==null)decoder=new Decoder(LanguageSupport.Model(Application.StartupPath,language,modelId));
         string raw="";int phrases=0;
         decoder.Output=(s,f)=>{if(f){raw=s;phrases++;}};
         decoder.Begin();

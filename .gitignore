@@ -6,6 +6,11 @@
 *.zip
 model/
 model-it/
+model-es/
+model-fr/
+model-de/
+model-pt/
+model-en-plus/
 vosk-model-spk-0.4/
 bin/
 obj/

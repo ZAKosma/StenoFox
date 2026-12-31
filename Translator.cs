@@ -33,7 +33,7 @@ sealed class Translator:IDisposable {
     public Translator(string path,int threads=0){
         workers=threads;
         ctx=whisper_init_from_file(Encoding.UTF8.GetBytes(path+"\0"));
-        if(ctx==IntPtr.Zero)throw new Exception("Cannot open small-q5.bin. Extract the full archive.");
+        if(ctx==IntPtr.Zero)throw new Exception("Cannot open the selected Whisper model. Install it or select Small in Settings.");
     }
     public string Language {get{return Marshal.PtrToStringAnsi(whisper_lang_str(whisper_full_lang_id(ctx)));}}
     public string Run(float[] pcm,string source,bool english,int samples=-1){
