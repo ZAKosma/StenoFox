@@ -37,7 +37,7 @@ static class InferenceWorker {
                 using(var output=new BinaryWriter(writePipe)){
                     Translator whisper=null;Parakeet bird=null;
                     try{
-                        if(input.ReadInt32()!=0x53465816)return 2;
+                        if(input.ReadInt32()!=0x53465817)return 2;
                         string path=input.ReadString();int threads=input.ReadInt32();bool parakeet=input.ReadBoolean();
                         bool cuda=args[3]=="cuda";
                         string backend=parakeet?"Parakeet CPU":"Whisper CPU";
@@ -53,14 +53,15 @@ static class InferenceWorker {
                         }
                         output.Write((byte)1);output.Write(backend);output.Flush();
                         while(input.ReadByte()==1){
-                            string language=input.ReadString();bool translate=input.ReadBoolean();int count=input.ReadInt32();
+                            string language=input.ReadString();bool translate=input.ReadBoolean();int count=input.ReadInt32();string prompt=input.ReadString();
+                            if(System.Text.Encoding.UTF8.GetByteCount(prompt)>240)throw new IOException("Context hint too large.");
                             if(count<1||count>480000)throw new IOException("Invalid sample count.");
                             byte[] bytes=input.ReadBytes(count*4);if(bytes.Length!=count*4)throw new EndOfStreamException();
                             float[] samples=new float[count];Buffer.BlockCopy(bytes,0,samples,0,bytes.Length);Array.Clear(bytes,0,bytes.Length);
                             try{
                                 if(parakeet&&translate)throw new IOException("Parakeet cannot translate.");
-                                string text=parakeet?bird.Run(samples,count):whisper.Run(samples,language,translate,count);
-                                output.Write((byte)1);output.Write(parakeet?language:whisper.Language??"auto");output.Write(text??"");output.Flush();
+                                string text=parakeet?bird.Run(samples,count):whisper.Run(samples,language,translate,count,prompt);
+                                output.Write((byte)1);output.Write(parakeet?language:whisper.Language??"auto");output.Write(text??"");output.Write(parakeet?-1f:whisper.Confidence);output.Flush();
                             }finally{Array.Clear(samples,0,samples.Length);}
                         }
                     }catch(EndOfStreamException){}

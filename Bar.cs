@@ -73,7 +73,7 @@ partial class StenoFox {
             using(var pen=new Pen(accent,3)){
                 for(int i=0;i<24;i++){int h=1+levels[i]/13;g.DrawLine(pen,191+i*5,17-h,191+i*5,17+h);}
             }
-            DrawText(g,processing||progress!=""?progress:session.Held?"Held for review":(opts.DictationCode.ToUpperInvariant()+" · ") + (!bound?"Click Stop":clicked||!opts.Hold?opts.Key+" to stop":"Release "+opts.Key),regular,muted,158,28,180,22);
+            DrawText(g,processing||progress!=""?progress:session.Held?"Held for review":opts.ConfidenceHints&&ConfidenceScore.Low(lastConfidence,opts.ConfidenceFloor)?"Check last phrase · "+Math.Round(lastConfidence*100)+"%":(opts.DictationCode.ToUpperInvariant()+" · ") + (!bound?"Click Stop":clicked||!opts.Hold?opts.Key+" to stop":"Release "+opts.Key),regular,opts.ConfidenceHints&&ConfidenceScore.Low(lastConfidence,opts.ConfidenceFloor)&&!processing?Color.FromArgb(255,209,105):muted,158,28,180,22);
         }else{
             DrawText(g,draft!=""?"Insert here":message!=""?message:bound?(opts.Hold?"Hold ":"Press ")+opts.Key:"Set shortcut",strong,Brand.Cream,158,6,180,25);
             DrawText(g,draft!=""?(retryBound?RetryKey:"Click to insert"):((opts.DictationCode.ToUpperInvariant()+" · ")+(opts.RecordDictation||recordNext?"Audio saving on":"Microphone off")),regular,muted,158,28,180,22);

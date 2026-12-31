@@ -20,7 +20,8 @@ sealed partial class Settings {
         "Shared microphone only. Separate inputs always have fixed speaker numbers.",
         "Recovery limits affect backup copies. Your saved library entries stay in place.",
         "Higher limits can use more memory. Lower thread counts leave CPU time for other apps.",
-        "Reset this section to restore the recommended thresholds and buffers."
+        "Reset this section to restore the recommended thresholds and buffers.",
+        "Context hints affect Whisper refinement only. Confidence is a model score, not a guarantee of correctness."
     };
     readonly Dictionary<int,List<Action>> defaults=new Dictionary<int,List<Action>>();
     readonly List<Action<Options>> writers=new List<Action<Options>>();
@@ -123,14 +124,24 @@ sealed partial class Settings {
         insertMethod=Pick(8,266,"Text injection","InsertMethod",new[]{0,1,2},"Automatic (Notepad + Unicode)","Unicode typing only","Clipboard & review (no typing)");
         insertMethod.SelectedIndexChanged+=delegate{Hint();};Hint();
         Flag(8,310,"Use Silero neural speech detection (optional)","NeuralVad");
+        Pick(9,0,"Text formatting","TextFormat",new[]{0,1,2},"Verbatim (default)","Polish buffered text on stop","Sentence per voice pause");
+        Flag(9,40,"Recognize explicit spoken punctuation commands","SpokenPunctuation");
+        LabelAt(pages[9],"English: insert comma / insert period / insert question mark. Other live languages use localized phrases.",72);
+        Flag(9,112,"Bias Whisper final pass toward my vocabulary","ContextBias");
+        Add(pages[9],new Label{Text="Additional names and terms · comma, semicolon or line separated",ForeColor=muted},0,148,480,25);
+        var context=new TextBox{Multiline=true,ScrollBars=ScrollBars.Vertical,MaxLength=2000,Text=value.ContextTerms,BackColor=surface,ForeColor=Brand.Cream,BorderStyle=BorderStyle.FixedSingle,AccessibleName="Context vocabulary terms"};
+        Add(pages[9],context,0,175,480,70);writers.Add(o=>o.ContextTerms=context.Text);Default(9,()=>context.Text="");
+        Flag(9,251,"Show low confidence phrase hints","ConfidenceHints");
+        Pick(9,286,"Flag below","ConfidenceFloor",new[]{50,65,80,90},"50% · fewer hints","65% · standard","80% · more hints","90% · strict");
+        LabelAt(pages[9],"Context is bounded and local. No transcript history is scanned.",322);
         reset.Click+=delegate{StopTest();foreach(var action in defaults[page])action();sectionNote.Text="Section reset. Save to apply or cancel to keep your previous settings.";};
         search.TextChanged+=delegate{FindSettings();};
         FindSettings();
     }
     void FindSettings(){
         string q=search.Text.Trim();int count=0,first=-1;
-        for(int i=0;i<9;i++){
-            string[] terms={"hotkey shortcut voice commands activation insertion","mic latency noise","font theme colour color transparency waveform","privacy replacements login dictionary","language translate simultaneous microphone device","diarization speaker identification","delete expiry retention version backup","memory cpu speed latency processor whisper GPU CUDA prewarm benchmark","noise threshold scroll topmost"};
+        for(int i=0;i<10;i++){
+            string[] terms={"hotkey shortcut voice commands activation insertion","mic latency noise","font theme colour color transparency waveform","privacy replacements login dictionary","language translate simultaneous microphone device","diarization speaker identification","delete expiry retention version backup","memory cpu speed latency processor whisper GPU CUDA prewarm benchmark","noise threshold scroll topmost","context vocabulary prompt punctuation capitalization confidence intelligent formatting"};
             var text=terms[i]+" "+names[i]+" "+heads[i]+" "+help[i]+" "+string.Join(" ",pages[i].Controls.Cast<Control>().Where(c=>!(c is TextBox)).Select(c=>c.AccessibleName+" "+c.Text));
             bool match=q.Split(' ').All(part=>text.IndexOf(part,StringComparison.OrdinalIgnoreCase)>=0);
             tabs[i].Visible=match;

@@ -10,6 +10,8 @@ sealed class Translator:IDisposable {
     struct Parameters {
         [FieldOffset(4)] public int threads;
         [FieldOffset(20)] public byte translate;
+        [FieldOffset(21)] public byte noContext;
+        [FieldOffset(72)] public IntPtr initialPrompt;
         [FieldOffset(22)] public byte noTimes;
         [FieldOffset(25)] public byte progress;
         [FieldOffset(27)] public byte printTimes;
@@ -26,17 +28,22 @@ sealed class Translator:IDisposable {
     [DllImport(W)] static extern int whisper_full(IntPtr ctx,Parameters p,float[] pcm,int count);
     [DllImport(W)] static extern int whisper_full_n_segments(IntPtr ctx);
     [DllImport(W)] static extern IntPtr whisper_full_get_segment_text(IntPtr ctx,int index);
+    [DllImport(W)] static extern int whisper_full_n_tokens(IntPtr ctx,int segment);
+    [DllImport(W)] static extern int whisper_full_get_token_id(IntPtr ctx,int segment,int token);
+    [DllImport(W)] static extern float whisper_full_get_token_p(IntPtr ctx,int segment,int token);
+    [DllImport(W)] static extern int whisper_token_eot(IntPtr ctx);
     [DllImport(W)] static extern IntPtr whisper_lang_str(int lang);
     [DllImport(W)] static extern int whisper_full_lang_id(IntPtr ctx);
     IntPtr ctx;
     readonly int workers;
+    public float Confidence{get;private set;}
     public Translator(string path,int threads=0){
         workers=threads;
         ctx=whisper_init_from_file(Encoding.UTF8.GetBytes(path+"\0"));
         if(ctx==IntPtr.Zero)throw new Exception("Cannot open the selected Whisper model. Install it or select Small in Settings.");
     }
     public string Language {get{return Marshal.PtrToStringAnsi(whisper_lang_str(whisper_full_lang_id(ctx)));}}
-    public string Run(float[] pcm,string source,bool english,int samples=-1){
+    public string Run(float[] pcm,string source,bool english,int samples=-1,string prompt=""){
         if(samples<0)samples=pcm.Length;
         if(samples==0||samples>pcm.Length)throw new ArgumentOutOfRangeException("samples");
         if(ctx==IntPtr.Zero)throw new ObjectDisposedException("Translator");
@@ -44,8 +51,12 @@ sealed class Translator:IDisposable {
         p.threads=Math.Max(1,Math.Min(workers==0?Math.Max(1,Math.Min(4,Environment.ProcessorCount/2)):workers,Math.Max(1,Environment.ProcessorCount-1)));
         p.audioCtx=Math.Min(1500,Math.Max(256,samples/320+100));
         p.language=Marshal.StringToHGlobalAnsi(source);
+        Confidence=-1;
+        byte[] hint=Encoding.UTF8.GetBytes((prompt??"")+"\0");
+        IntPtr hintPtr=IntPtr.Zero;
         p.translate=(byte)(english?1:0);p.progress=p.printTimes=0;p.noTimes=1;p.beam=3;p.best=1;p.increment=0;
         try{
+            if(hint.Length>1&&hint.Length<=241){hintPtr=Marshal.AllocHGlobal(hint.Length);Marshal.Copy(hint,0,hintPtr,hint.Length);p.initialPrompt=hintPtr;p.noContext=1;}
             if(whisper_full(ctx,p,pcm,samples)!=0)throw new Exception("Whisper could not decode the audio.");
             var s=new StringBuilder();
             for(int i=0;i<whisper_full_n_segments(ctx);i++){
@@ -54,8 +65,15 @@ sealed class Translator:IDisposable {
                 var buf=new byte[n];Marshal.Copy(ptr,buf,0,n);
                 s.Append(Encoding.UTF8.GetString(buf));
             }
+            try{
+                int eot=whisper_token_eot(ctx);var scores=new List<float>();
+                for(int i=0;i<whisper_full_n_segments(ctx);i++)
+                    for(int j=0;j<whisper_full_n_tokens(ctx,i);j++)
+                        if(whisper_full_get_token_id(ctx,i,j)<eot)scores.Add(whisper_full_get_token_p(ctx,i,j));
+                Confidence=ConfidenceScore.Mean(scores);
+            }catch(EntryPointNotFoundException){}
             return s.ToString().Trim();
-        }finally{Marshal.FreeHGlobal(p.language);}
+        }finally{if(hintPtr!=IntPtr.Zero)Marshal.FreeHGlobal(hintPtr);Marshal.FreeHGlobal(p.language);}
     }
     public void Dispose(){if(ctx!=IntPtr.Zero)whisper_free(ctx);ctx=IntPtr.Zero;}
 }

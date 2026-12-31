@@ -38,7 +38,7 @@ sealed class Transcript {
             foreach(var word in paragraphs[p].Split(new[]{' ','\t'},StringSplitOptions.RemoveEmptyEntries)){
                 if(final)Words++;
                 int i=Lines.Count-1;
-                string combined=Lines[i]+(Lines[i]==""?"":" ")+word;
+                string combined=Lines[i]+(Lines[i]==""||!TextPolish.Space(Lines[i][Lines[i].Length-1],word[0])?"":" ")+word;
                 if(fits(combined)){Lines[i]=combined;continue;}
                 if(Lines[i]!="")Lines.Add("");
                 if(fits(word)){Lines[Lines.Count-1]=word;continue;}

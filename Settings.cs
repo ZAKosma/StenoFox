@@ -31,12 +31,12 @@ partial class Options {
 
 sealed partial class Settings:OwnedForm {
     readonly Color mint=Brand.Orange, muted=Brand.Muted, surface=Brand.Surface;
-    readonly Panel[] pages=new Panel[9];
-    readonly Button[] tabs=new Button[9];
+    readonly Panel[] pages=new Panel[10];
+    readonly Button[] tabs=new Button[10];
     readonly Button back=new Button(),next=new Button();
     readonly Label title=new Label(),note=new Label();
-    readonly string[] names={"Dictation","Audio","Preview","General","Conversations","Speaker tracking","Recovery","Performance","Advanced"};
-    readonly string[] heads={"How do you want to start?","Check your microphone","Read along as you speak","Startup and privacy","Conversation defaults","Speaker tracking","History and recovery","Performance","Advanced controls"};
+    readonly string[] names={"Dictation","Audio","Preview","General","Conversations","Speaker tracking","Recovery","Performance","Advanced","Intelligence"};
+    readonly string[] heads={"How do you want to start?","Check your microphone","Read along as you speak","Startup and privacy","Conversation defaults","Speaker tracking","History and recovery","Performance","Advanced controls","Intelligent transcription"};
     readonly Options value;
     readonly bool wizard;
     readonly Func<Options,bool> apply;
@@ -89,12 +89,12 @@ sealed partial class Settings:OwnedForm {
         int x=first?30:236;
         Add(this,Brand.Logo(),first?30:18,10,38,38);
         Add(this,new Label{Text=first?"StenoFox     /     QUICK SETUP":"StenoFox",ForeColor=mint,Font=Own(new Font(Font,FontStyle.Bold))},first?80:64,19,first?420:86,28);
-        for(int i=0;i<(first?4:9);i++){
+        for(int i=0;i<(first?4:10);i++){
             int n=i;var tab=tabs[i]=new Button();tab.Click+=delegate{Go(n);};
             if(first)Add(this,tab,30+i*122,60,114,36);
             else{
                 tab.TextAlign=ContentAlignment.MiddleLeft;tab.Padding=new Padding(9,0,0,0);
-                Add(this,tab,18,100+i*45,190,39);
+                Add(this,tab,18,100+i*40,190,36);
             }
             pages[i]=new Panel();
             Add(this,pages[i],x,first?161:87,480,first?295:360);
@@ -179,7 +179,7 @@ sealed partial class Settings:OwnedForm {
     }
     void Go(int n){
         StopTest();page=n;title.Text=heads[n];
-        for(int i=0;i<(wizard?4:9);i++){pages[i].Visible=i==n;Style(tabs[i],wizard?(i+1)+"   "+names[i]:names[i],i==n);}
+        for(int i=0;i<(wizard?4:10);i++){pages[i].Visible=i==n;Style(tabs[i],wizard?(i+1)+"   "+names[i]:names[i],i==n);}
         if(!wizard){sectionNote.Text=help[n];reset.Text="Reset section";if(!next.Enabled)next.Text="Recording…";}
         Style(back,wizard&&n>0?"Back":"Cancel",false);
         Style(next,wizard?(n==3?"Finish setup":"Continue"):"Save changes",true);

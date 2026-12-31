@@ -20,6 +20,7 @@ sealed class InferenceClient : IDisposable {
     BinaryWriter writer;
     public string Backend{get;private set;}
     public string Language{get;private set;}
+    public float Confidence{get;private set;}
     public string Fallback{get;private set;}
     public long LoadMs{get;private set;}
     public long WorkingMiB{get;private set;}
@@ -80,40 +81,41 @@ sealed class InferenceClient : IDisposable {
         var wr=writer;var rd=reader;
         var watch=Stopwatch.StartNew();
         string actual=Await(Task.Run(()=>{
-            wr.Write(0x53465816);wr.Write(model);wr.Write(threads);wr.Write(parakeet);wr.Flush();
+            wr.Write(0x53465817);wr.Write(model);wr.Write(threads);wr.Write(parakeet);wr.Flush();
             if(rd.ReadByte()!=1)throw new IOException(rd.ReadString());
             return rd.ReadString();
         }),90);
         if(cuda&&!actual.StartsWith("CUDA",StringComparison.Ordinal))throw new IOException("Whisper did not select CUDA.");
         Backend=actual;LoadMs=watch.ElapsedMilliseconds;Measure();
     }
-    public string Run(float[] samples,string source,bool english,int count){
+    public string Run(float[] samples,string source,bool english,int count,string prompt=""){
         if(count<1||count>MaxSamples||count>samples.Length)throw new ArgumentOutOfRangeException("count");
         if(cancelled()){CloseChild();throw new OperationCanceledException();}
-        try{return Exchange(samples,source,english,count);}
+        try{return Exchange(samples,source,english,count,prompt);}
         catch(OperationCanceledException){CloseChild();throw;}
         catch{
             bool retry=Backend!=null&&Backend.StartsWith("CUDA",StringComparison.Ordinal);
             CloseChild();
             if(!retry)throw;
             Fallback="CUDA failed during decoding; retried on CPU.";
-            try{Start(false);return Exchange(samples,source,english,count);}
+            try{Start(false);return Exchange(samples,source,english,count,prompt);}
             catch{CloseChild();throw;}
         }
     }
-    string Exchange(float[] samples,string source,bool english,int count){
+    string Exchange(float[] samples,string source,bool english,int count,string prompt=""){
         var wr=writer;var rd=reader;
         if(wr==null||rd==null)throw new ObjectDisposedException("InferenceClient");
         var watch=Stopwatch.StartNew();
         var result=Await(Task.Run(()=>{
-            wr.Write((byte)1);wr.Write(source??"auto");wr.Write(english);wr.Write(count);
+            wr.Write((byte)1);wr.Write(source??"auto");wr.Write(english);wr.Write(count);wr.Write(prompt??"");
             // Bounded transfer (under 2 MiB); no per-sample syscall.
             var bytes=new byte[count*4];Buffer.BlockCopy(samples,0,bytes,0,bytes.Length);
             try{wr.Write(bytes);wr.Flush();}finally{Array.Clear(bytes,0,bytes.Length);}
             if(rd.ReadByte()!=1)throw new IOException(rd.ReadString());
-            return new[]{rd.ReadString(),rd.ReadString()};
+            var lang=rd.ReadString();var text=rd.ReadString();var score=rd.ReadSingle();
+            return Tuple.Create(lang,text,score);
         }),120);
-        LastDecodeMs=watch.ElapsedMilliseconds;Language=result[0];Measure();return result[1];
+        LastDecodeMs=watch.ElapsedMilliseconds;Language=result.Item1;Confidence=result.Item3;Measure();return result.Item2;
     }
     void Measure(){try{child.Refresh();WorkingMiB=child.PeakWorkingSet64/(1024*1024);}catch{}}
     void CloseChild(){

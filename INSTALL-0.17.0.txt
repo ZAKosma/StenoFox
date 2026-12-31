@@ -1,0 +1,20 @@
+StenoFox 0.17.0 — Windows x64 update
+
+1. Quit StenoFox from the tray and back up the installation folder.
+2. Extract this ZIP into the existing 0.16.0 installation, replacing the
+   executables (including cuda\StenoFox.Inference.exe if present).
+   Preserve native libraries, downloaded models and private data.
+3. Open Settings > Intelligence to select literal, stop-time sentence polish
+   or sentence-per-pause formatting; enable explicit spoken punctuation,
+   context vocabulary or confidence hints as desired.
+4. Context vocabulary is used only for buffered Whisper final refinement.
+   Enable that final pass in Dictation/Performance. It does not train a model.
+5. If installing the optional 0.16.0 CUDA pack later, copy the 0.17.0 root
+   StenoFox.Inference.exe into cuda\ AFTER extracting the pack. Both workers
+   must use the 0.17.0 protocol. The update does not contain CUDA native DLLs.
+6. Test a short dictation before relying on the new settings; literal mode
+   is the default. Confidence hints are approximate, not proof of accuracy.
+
+Existing settings, transcript history, recovery and recordings are retained.
+Requires an existing complete install, Windows x64 and .NET Framework 4.8.
+See INSTALL-0.16.0.txt for optional CUDA dependencies.

@@ -24,6 +24,7 @@ sealed class Vocabulary {
         keys.Sort((a,b)=>b.Length.CompareTo(a.Length));
         pattern=new Regex(@"(?<!\w)(?:"+string.Join("|",keys.ConvertAll(Regex.Escape))+@")(?!\w)",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
     }
+    public IEnumerable<string> Terms{get{return words.Values;}}
     public string Apply(string text){return pattern==null?text:pattern.Replace(text,m=>words[m.Value]);}
 }
 
@@ -33,12 +34,15 @@ sealed class Decoder:IDisposable {
     [DllImport(Lib)] static extern void vosk_set_log_level(int level);
     [DllImport(Lib)] static extern IntPtr vosk_recognizer_new(IntPtr model,float rate);
     [DllImport(Lib)] static extern int vosk_recognizer_accept_waveform(IntPtr r,byte[] data,int size);
+    [DllImport(Lib)] static extern void vosk_recognizer_set_words(IntPtr r,int enabled);
     [DllImport(Lib)] static extern IntPtr vosk_recognizer_partial_result(IntPtr r);
     [DllImport(Lib)] static extern IntPtr vosk_recognizer_result(IntPtr r);
     [DllImport(Lib)] static extern IntPtr vosk_recognizer_final_result(IntPtr r);
     [DllImport(Lib)] static extern void vosk_recognizer_free(IntPtr r);
     [DllImport(Lib)] static extern void vosk_model_free(IntPtr m);
+    [DataContract] class Word { [DataMember] public float? conf; }
     [DataContract] class Result {
+        [DataMember] public Word[] result {get;set;}
         [DataMember] public string partial {get;set;}
         [DataMember] public string text {get;set;}
     }
@@ -46,7 +50,8 @@ sealed class Decoder:IDisposable {
     IntPtr r,model;
     string last="";
     readonly SpeechGate gate=new SpeechGate();
-    public bool Adaptive=false;
+    public bool Adaptive=false,ReportConfidence=false;
+    public float LastConfidence{get;private set;}
     public NeuralSpeech Neural;
     public int Pause=800,SpeechFloor=260;
     public Action<string,bool> Output;
@@ -61,19 +66,21 @@ sealed class Decoder:IDisposable {
         if(r!=IntPtr.Zero)throw new InvalidOperationException("Session already active.");
         r=vosk_recognizer_new(model,16000);
         if(r==IntPtr.Zero)throw new Exception("Cannot start Vosk.");
-        last="";gate.Reset();
+        if(ReportConfidence)vosk_recognizer_set_words(r,1);
+        LastConfidence=-1;last="";gate.Reset();
     }
-    string Parse(IntPtr ptr) {
+    string Parse(IntPtr ptr,bool final=false) {
         int len=0;
         while(Marshal.ReadByte(ptr,len)!=0)len++;
         byte[] b=new byte[len];Marshal.Copy(ptr,b,0,len);
         using(var ms=new MemoryStream(b)){
             var v=(Result)json.ReadObject(ms);
+            if(final)LastConfidence=v.result==null?-1:ConfidenceScore.Mean(System.Linq.Enumerable.Select(v.result,w=>w.conf??-1f));
             return (v.text??v.partial??"").Trim();
         }
     }
     void Commit(IntPtr ptr){
-        string text=Parse(ptr);
+        string text=Parse(ptr,true);
         if(text!="")Output(text,true);
         last="";gate.Boundary();
     }

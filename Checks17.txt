@@ -1,0 +1,46 @@
+StenoFox 0.17.0 — verification
+
+Windows x64 .NET Framework binaries cross-compiled successfully.
+Linux native CPU tests with Whisper 1.8.1 Base Q5 and Vosk small English:
+PASS deduplicated context terms
+PASS UTF-8 prompt byte cap
+PASS invalid/oversized terms filtered
+PASS confidence mean excludes invalid values
+PASS confidence threshold and unavailable
+PASS literal mode preserves command
+PASS English explicit punctuation
+PASS bare punctuation word preserved
+PASS unrelated spaces preserved
+PASS Italian punctuation longest match
+PASS Spanish punctuation command
+PASS buffered sentence polish
+PASS pause sentence mode
+PASS punctuation adjacency
+PASS buffered punctuation + dictionary + paragraph
+PASS settings clamp and migration
+PASS real Vosk confidence 1.000 text: good morning the meeting starts tomorrow at nine
+PASS confidence disabled for subsequent session
+PASS real Whisper worker prompt + confidence
+UNPROMPTED 0.850: Good morning, the meeting starts tomorrow at 9.
+PROMPTED 0.838: Good morning, the meeting starts tomorrow at 9.
+19 checks passed.
+
+PASS CPU worker initialized
+PASS native recognition: Good morning, the meeting starts tomorrow at 9.
+load=779 ms; decode=1231 ms; peak=147 MiB
+PASS second decode and translation on same child
+warm decode=1028 ms
+PASS bounded sample count
+PASS normal disposal releases child process
+PASS missing CUDA runtime fallback
+PASS CUDA startup crash fallback
+PASS mock CUDA negotiated
+PASS CUDA decode crash retried using real CPU worker
+PASS cancel stalled startup promptly
+PASS prewarmed final worker replaces live text
+PASS failed worker preserves live transcription
+All worker tests passed.
+
+Mock CUDA failures test fallback, not GPU acceleration.
+Prompted fixture preserved correct text; this is not evidence of an accuracy gain.
+Not tested: Windows GUI, real hotkeys, microphone, injection, DPAPI, CUDA, prolonged Windows resource usage.

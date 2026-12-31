@@ -1,0 +1,15 @@
+0.17.0 — Intelligent Transcription
+
+- Intelligence settings tab: literal, stop-time, or per-pause formatting.
+- Optional explicit spoken punctuation in all six live languages.
+- Optional bounded local Whisper context prompt using custom terms and enabled
+  vocabulary/replacement terms. No history or contact notes sent to the decoder.
+- Optional approximate low-confidence status for last completed Vosk phrase
+  and warnings after buffered Whisper final refinement; adjustable threshold.
+- Punctuation-aware joining in the preview, buffered dictation and recovery.
+- Versioned worker protocol includes context and confidence.
+- Parakeet remains available but does not expose context or confidence here.
+- No model training or guaranteed recognition improvement; no word-level
+  confidence highlighting or persistent scores.
+- Windows binaries are cross-compiled; Windows UI, device capture, DPAPI,
+  CUDA hardware and extended Windows soak tests remain outstanding.
