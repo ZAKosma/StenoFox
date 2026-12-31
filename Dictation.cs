@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 // Owned by the decoder worker. Only buffered sessions use this path.
 sealed class Dictation : IDisposable {
-    class Part {public string Text;public int Start,Length;public bool Learned;}
+    class Part {public string Text;public int Start,Length;public bool Learned,Literal;}
     readonly List<Part> parts=new List<Part>();
     readonly bool commands;
     readonly string language;
@@ -39,11 +39,11 @@ sealed class Dictation : IDisposable {
         if(audio.Length+bytes.Length>limit){overflow=true;return;}
         audio.Write(bytes,0,bytes.Length);
     }
-    public string Commit(string raw,bool learned=false){
+    public string Commit(string raw,bool learned=false,bool literal=false){
         int end=audio==null?0:(int)audio.Length;
-        var p=new Part{Learned=learned||polish.HasSpoken(raw),Text=raw.Trim(),Start=start,Length=end-start};start=end;
+        var p=new Part{Literal=literal,Learned=literal||learned||polish.HasSpoken(raw),Text=raw.Trim(),Start=start,Length=end-start};start=end;
         if(p.Text=="")return "";
-        if(commands){
+        if(commands&&!literal){
             switch(LanguageSupport.Command(p.Text,language)){
                 case LanguageSupport.Edit.Line:p.Text="\r\n";break;
                 case LanguageSupport.Edit.Paragraph:p.Text="\r\n\r\n";break;
@@ -93,13 +93,13 @@ sealed class Dictation : IDisposable {
                         else warning="Used live text for an empty final result.";
                     }catch(Exception){refine=false;warning="Final engine unavailable. Kept the live text for remaining phrases.";}
                 }else if(refine&&!part.Learned)warning="Kept live text for an unusually long phrase.";
-                text=polish.Phrase(text,words,true);
+                if(!part.Literal)text=polish.Phrase(text,words,true);
                 if(text.Length==0)continue;
                 if(result.Length>0&&result[result.Length-1]!='\n'&&".,;:!?".IndexOf(text[0])<0)result.Append(' ');
                 result.Append(text);
             }
             if(unsure>0)warning=(warning==""?"":warning+" ")+unsure+" final phrase(s) had low model confidence. Review text.";
-            return polish.Finish(result.ToString());
+            return parts.Exists(p=>p.Literal)?result.ToString():polish.Finish(result.ToString());
         }finally{if(engine!=null)engine.Dispose();if(bird!=null)bird.Dispose();if(client!=null)client.Dispose();}
     }
     public void Dispose(){

@@ -1,0 +1,58 @@
+StenoFox 0.19.0 — verification
+
+Windows x64 .NET Framework binaries cross-compiled successfully.
+PASS case-insensitive application profile and isolated settings
+PASS exact app and shortcut lookup
+PASS app replacement takes precedence
+PASS productivity persistence uses archive protection callback
+PASS duplicate shortcut rejected
+PASS reserved editing command rejected
+PASS literal shortcut survives built-in command and vocabulary
+PASS literal shortcut prevents final punctuation mutation
+PASS quoted AND field query
+PASS speaker and audio filters
+PASS contact mention and explicit link
+PASS encrypted archive search
+PASS extractive client notes and action candidates
+PASS empty transcript does not invent notes
+PASS local-only model name validation
+PASS AI input cap enforced
+PASS pre-cancelled AI request performs no I/O
+PASS loopback AI request and bounded response
+PASS HTTP redirects rejected
+19 checks passed.
+
+Conversation regression:
+PASS 48 kHz float stereo folds to 16 kHz PCM
+PASS resampling invariant across callback boundaries
+PASS 44.1 kHz PCM exact sample count
+PASS 24-bit signed extremes
+PASS nonfinite float safe
+PASS silent loopback gaps and timeline aligned
+PASS bounded queue frame batching
+PASS two simulated minutes of continuous audio retain exact duration
+PASS speaker hints isolated and unknown speaker unprompted
+PASS timeline chronological despite completion order
+PASS timeline text speaker and language search
+PASS timeline selection stays tied to original exact offset
+PASS paired transcript navigation matches generated tags
+PASS long recording timestamp navigation
+PASS voice centroid does not mutate caller embedding
+PASS invalid embeddings unassigned
+PASS ambiguous embeddings avoid confident assignment
+PASS stable speaker IDs across turns
+PASS English original skips redundant translation decode
+PASS Italian turn translated using detected language
+PASS translation failure returns aligned placeholder
+PASS fixed language respected and invalid tag sanitized
+PASS new call modes persist
+23 checks passed.
+
+Simultaneous channel isolation, phrase timestamps, uncertain speaker, session reset, label correction and whole-speaker rename passed.
+PCM replay, seek across blocks, end of stream, partial tail and cancelled recording passed.
+Edited transcript, recovered audio, permanent audio removal and unequal dual-input mix passed.
+Recovery expiry and cleanup after write failure passed.
+
+The Ollama endpoint was simulated with a local HTTP listener. No actual model installed or generated notes tested.
+Archive protection was tested with a reversible test callback, not Windows DPAPI.
+Not tested: Windows GUI/hotkeys/insertion, live speech recognition, actual Windows DPAPI, Ollama inference, extended memory/handle soak.

@@ -115,7 +115,7 @@ sealed class Desk:OwnedForm {
         StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         liveHeader.ForeColor=soft;liveHeader.Text="LIBRARY    /    SEARCH";Add(Brand.Logo(),20,8,36,36);Add(liveHeader,66,17,200,26);
         roster.BackColor=panel;roster.ForeColor=mint;roster.Padding=new Padding(12);roster.Visible=false;Add(roster,20,51,246,555);
-        Field(query,20,51,246,26,"Search all transcripts");
+        Field(query,20,51,246,26,"Search text, title, speaker or contact");query.MaxLength=500;
         items.BackColor=panel;items.ForeColor=Brand.Cream;items.BorderStyle=BorderStyle.None;items.IntegralHeight=false;items.ItemHeight=30;
         items.DrawMode=DrawMode.OwnerDrawFixed;items.DrawItem+=(o,e)=>{
             if(e.Index<0)return;
@@ -199,9 +199,11 @@ sealed class Desk:OwnedForm {
             var snapshot=all.ToArray();
             rows=await Task.Run(()=>{
                 var results=new List<Entry>();
+                SearchPlan plan;PersonalBook contacts=null;try{plan=new SearchPlan(term);}catch{return results;}
+                try{contacts=store.Book();}catch{}
                 foreach(var e in snapshot){
                     if(version!=searchVersion)break;
-                    if(store.Search(e,term))results.Add(e);
+                    if(store.Search(e,plan,contacts))results.Add(e);
                 }
                 return results;
             });

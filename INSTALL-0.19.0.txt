@@ -1,0 +1,36 @@
+StenoFox 0.19.0 — Productivity Intelligence
+
+1. Close StenoFox through its tray menu. Back up the application folder.
+2. Extract this update over an existing complete 0.18.0 installation.
+   Keep models, native runtime DLLs, cuda folder and user history. The
+   speech worker protocol and existing archive formats are unchanged.
+3. Tray > Productivity profiles & shortcuts: match applications by
+   executable name (Task Manager > Details). Choose output, formatting,
+   optional final-pass override and app-specific spoken=written rules
+   separated by semicolons. Defaults apply to all unmatched applications.
+   Hotkeys, hold-to-stop, review-first, insertion safety and privacy are
+   preserved. Whisper final pass still requires buffered dictation.
+4. Add deliberate single-line voice shortcuts; speak the complete phrase
+   as a separate utterance. They replace finalized recognition only,
+   not partial previews, and bypass final recognition and word replacements.
+   If a shortcut is used in stop-polish mode, whole-draft sentence polish
+   is skipped to protect its literal expansion.
+5. Library > Notes: choose Meeting, Client call, Interview or Personal notes.
+   Offline extraction quotes source text and identifies potential actions,
+   not confirmed tasks. Edit, copy, export TXT, or save as a separate protected
+   library entry. Original transcript stays unchanged. Exported TXT is plain text.
+6. Optional local AI notes: install Ollama and a local model independently.
+   Disable Ollama cloud features and restart it (OLLAMA_NO_CLOUD=1 or
+   disable_ollama_cloud:true in its server.json). Verify the local model is
+   installed; StenoFox does not download it. Enter the installed model name
+   (suggested qwen2.5:3b), then explicitly approve the request. StenoFox sends
+   text only to 127.0.0.1:11434; the behavior of that separate server is your
+   responsibility. The AI accepts up to 16,000 characters; longer transcripts
+   can use offline extractive notes. Output may contain mistakes.
+7. Library search supports multiple AND terms, quoted phrases and title:,
+   lang:, speaker:, contact:, type:conversation/type:dictation, has:audio.
+   Example: title:"client call" contact:"Maria Rossi" invoice
+   Link contacts from the selected saved transcript or through My words.
+8. Windows x64/.NET Framework 4.8. This is an unsigned update, not an installer.
+   Windows GUI, actual dictation, actual Ollama generation and extended soak
+   tests are still required on Windows.

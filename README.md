@@ -19,7 +19,7 @@ Your personal offline stenographer. A lightweight Windows dictation and conversa
 
 ## Windows installation
 
-0.18.0 is an update to the existing complete 0.17.0 installation. See INSTALL-0.18.0.txt for call audio setup. Worker protocol is unchanged from 0.17.0. Close StenoFox and extract the update into its folder. Preserve the native DLLs, existing English/Italian model directories, small-q5.bin and speaker model. Windows x64 and .NET Framework 4.8 are required; microphone modes also need a microphone. Whisper requires AVX2 and the matching x64 Visual C++ runtime. The preview is unsigned.
+0.19.0 is an update to an existing complete 0.18.0 installation. See INSTALL-0.19.0.txt for productivity setup. Worker protocol is unchanged from 0.17.0. Close StenoFox and extract the update into its folder. Preserve the native DLLs, existing English/Italian model directories, small-q5.bin and speaker model. Windows x64 and .NET Framework 4.8 are required; microphone modes also need a microphone. Whisper requires AVX2 and the matching x64 Visual C++ runtime. The preview is unsigned.
 
 Use the tray **Speech models** menu to download a model or import its exact upstream ZIP/BIN, then activate it. Downloaded models are stored under %LOCALAPPDATA%\StenoFox\Models. Legacy installation model folders remain supported. Every managed import is checked against an exact byte count and pinned SHA-256, staged and atomically activated. Speech is not uploaded.
 
@@ -39,6 +39,23 @@ Choose the language and live model in Settings > Dictation. Portuguese is experi
 Voice edits are language-dependent and work in buffered dictation. Settings lists the commands; say each command separately. Each language retains an independent pronunciation profile. Contacts and dictionary are shared.
 
 Automatic insertion routes supported Notepad controls via native editor messages and otherwise uses Unicode. Unicode-only and clipboard-and-review modes are selectable under Advanced. Copy-only does not type into another application and retains the held draft for review. The optional Silero neural VAD uses Sherpa-ONNX on CPU. Enable it in Advanced. Dictation still sends every frame to Vosk; conversation segmentation uses the selected detector. Missing model or managed initialization failures fall back to RMS.
+
+## Productivity intelligence
+
+Tray > Productivity profiles & shortcuts allows per-executable output,
+formatting, final-pass and replacement overrides without changing global
+settings. Exact finalized single-line voice shortcuts preserve literal text.
+Profiles and shortcuts use the existing protected personal-data archive.
+Library Notes offers editable extractive notes and candidate actions in four
+templates, with optional AI generation through a locally installed Ollama
+server. The application does not download an AI model, allows no remote endpoint,
+proxy or redirect, and asks before sending text to the local server. Disable
+Ollama's cloud features and use a local model; server configuration is external.
+See [Ollama API](https://docs.ollama.com/api/generate) and
+[local-only configuration](https://docs.ollama.com/faq).
+Save notes as a separate library entry, or explicitly export unencrypted TXT.
+Search supports quoted phrases and field filters for title, language, speaker,
+linked/mentioned contact, type and audio presence.
 
 ## Conversation intelligence
 
@@ -80,7 +97,7 @@ context leaves the computer.
 
 Obtain the matching complete 0.12.0 release package; copy NAudio.dll and the native Vosk/Whisper DLLs, small-q5.bin, model/ and vosk-model-spk-0.4/ alongside this source. Optional model packs can be installed via the application. Run Rebuild.cmd to compile the Windows x64 .NET Framework app and RebuildCheck.cmd to compile diagnostics. Use the matching Whisper ABI. Copy sherpa-onnx.dll (net45), sherpa-onnx-c-api.dll, onnxruntime.dll from the pinned NuGet version 1.12.40, and the pinned Silero model from the update. See Neural-NOTICES.txt.
 
-See Checks18.txt for regression results. Native Windows GUI/audio/DPAPI testing and long-running resource tests remain necessary. See earlier checks for previous milestones.
+See Checks19.txt for regression results. Native Windows GUI/audio/DPAPI testing and long-running resource tests remain necessary. See earlier checks for previous milestones.
 
 ## Local data
 

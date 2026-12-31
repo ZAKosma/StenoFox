@@ -1,0 +1,12 @@
+0.19.0 — Productivity Intelligence
+
+- Encrypted application profiles and finalized-phrase voice expansions.
+- Session-specific output, formatting, final pass and replacement rules.
+- Extractive notes for four templates, candidate actions and open questions.
+- Optional localhost Ollama draft with explicit confirmation, no redirects,
+  proxy disabled, bounded request/response, cancellation and timeout.
+- Notes may be edited, copied, exported or saved as a separate library entry.
+- AND/quoted/field search across original and translated transcripts.
+- Direct contact links from the library; contact-aware search.
+- No archive, speech model or worker protocol migration.
+- Actual Windows interaction and local model quality remain unverified.
