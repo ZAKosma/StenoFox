@@ -1,0 +1,10 @@
+Optional Whisper CUDA runtime
+Whisper.net.Runtime.Cuda.Windows 1.8.1, MIT.
+Upstream: https://www.nuget.org/packages/Whisper.net.Runtime.Cuda.Windows/1.8.1
+Package SHA-256: 6c0791d38977677cc077907baa04b906cdbf4c963466b830a93925eef978e13d
+Original unchanged win-x64 binaries from the official package.
+See WhisperNet-LICENSE.txt, WhisperCpp-LICENSE.txt and Whisper-LICENSE.txt.
+The user separately installs NVIDIA CUDA Toolkit and driver as required.
+No NVIDIA toolkit/driver DLLs are repackaged.
+Benchmark sample: synthesized with FFmpeg libflite (voice slt), original text
+"Good morning. The meeting starts tomorrow at nine." Mono PCM signed 16-bit 16 kHz.

@@ -1,0 +1,25 @@
+StenoFox 0.16.0 — Windows x64 update
+
+1. Quit StenoFox from the tray. Back up your current installation folder.
+2. Extract this update into that same folder, replacing the EXE and diagnostics.
+   Preserve the existing Vosk/Whisper/Sherpa DLLs, model directories and private data.
+   StenoFox.Inference.exe MUST be beside StenoFox.exe.
+3. Start StenoFox. Settings > Performance:
+   - CPU only (default): no GPU dependencies.
+   - Automatic: try CUDA if the optional pack is present, else CPU.
+   - Prefer NVIDIA CUDA: try CUDA, show fallback if unavailable.
+   - Prewarm final model while dictating: optional, only for buffered final-pass mode.
+   - Test performance: fixed synthetic speech; no microphone or history.
+4. OPTIONAL CUDA: extract StenoFox-0.16.0-CUDA-Pack.zip into the SAME installation
+   folder so cuda\StenoFox.Inference.exe and its DLLs are under cuda\.
+   Do NOT move those DLLs into the main folder. Requires a supported NVIDIA GPU,
+   suitable NVIDIA driver, CUDA Toolkit 12.1 or newer with CUDA 12 runtime DLLs
+   accessible on PATH, and x64 Visual C++ Redistributable (2019 or newer).
+   Restart the app and choose Automatic or Prefer CUDA in Performance.
+   The benchmark reports CUDA only if the native backend confirms selection.
+   Parakeet and Silero remain CPU-only. AVX2 is still required for Whisper.
+   GPU speed and compatibility require validation on an actual Windows NVIDIA PC.
+5. To remove optional GPU support, close StenoFox and delete only the cuda folder.
+   No settings, models or transcripts are removed.
+
+This is an update to an existing complete install, not a standalone installer.

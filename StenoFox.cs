@@ -214,7 +214,9 @@ partial class StenoFox : Form {
             bool edit=session.Buffered&&(opts.Commands||opts.WhisperFinal);
             bool parakeet=opts.FinalModel==Parakeet.Id;
             bool refine=edit&&opts.WhisperFinal&&(parakeet?Parakeet.Installed(Parakeet.Folder):IsProcessorFeaturePresent(40));
-            string fallback=edit&&opts.WhisperFinal&&!refine?(parakeet?"Parakeet model missing. Using live text.":"Whisper needs AVX2. Using live text."):"";
+            string modelPath=parakeet?Parakeet.Folder:LanguageSupport.Refinement(Application.StartupPath,opts.FinalModel);
+            if(refine&&!parakeet&&!System.IO.File.Exists(modelPath))refine=false;
+            string fallback=edit&&opts.WhisperFinal&&!refine?(parakeet?"Parakeet model missing. Using live text.":"Whisper model or AVX2 unavailable. Using live text."):"";
             idle.Stop();
             var q=pipe=new AudioPipe(1000*opts.DictationQueue/opts.Frame,opts.Frame*32);
             mic=new WaveInEvent{DeviceNumber=device,WaveFormat=new WaveFormat(16000,16,1),BufferMilliseconds=opts.Frame,NumberOfBuffers=4};
@@ -249,6 +251,7 @@ partial class StenoFox : Form {
                         decoder.Neural=neural;
                         if(neural.Requested&&!neural.Active)Invoke((Action)(()=>Notice("Silero unavailable. Using RMS speech detection.")));
                         decoder.Begin();
+                        if(pass!=null&&refine&&opts.WarmFinal)pass.StartWarm(Application.StartupPath,modelPath,parakeet,opts.Backend,()=>cancel);
                         q.Drain(data=>{
                             if(cancel)return;
                             if(tape!=null)tape.Add(0,data);
@@ -260,8 +263,8 @@ partial class StenoFox : Form {
                         if(pass!=null&&!cancel){
                             Invoke((Action)delegate{processing=true;stopping=true;pulse.Stop();Invalidate();});
                             string warning;
-                            string text=pass.Render(vocab,parakeet?Parakeet.Folder:LanguageSupport.Refinement(Application.StartupPath,opts.FinalModel),()=>cancel,
-                                (n,total)=>Invoke((Action)delegate{progress=(parakeet?"Parakeet":"Whisper")+"   "+n+" / "+total;Invalidate();}),out warning,parakeet);
+                            string text=pass.Render(vocab,modelPath,()=>cancel,
+                                (n,total)=>Invoke((Action)delegate{progress=(parakeet?"Parakeet":"Whisper")+"   "+n+" / "+total;Invalidate();}),out warning,parakeet,Application.StartupPath,opts.Backend);
                             Invoke((Action)delegate{
                                 if(cancel)return;
                                 session.SetFinal(text);dictation.Source=text;

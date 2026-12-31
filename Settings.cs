@@ -56,7 +56,7 @@ sealed partial class Settings:OwnedForm {
     const string runPath=@"Software\Microsoft\Windows\CurrentVersion\Run";
     bool starting;
     public void Recording(bool on){
-        if(on)StopTest();
+        if(on){StopTest();CancelBenchmark();}
         train.Enabled=test.Enabled=!on;next.Enabled=!on;
         if(!wizard)next.Text=on?"Recording…":"Save changes";
     }
@@ -160,7 +160,7 @@ sealed partial class Settings:OwnedForm {
         }
         back.Click+=delegate{if(wizard&&page>0)Go(page-1);else Close();};
         next.Click+=delegate{if(wizard&&page<3)Go(page+1);else Save();};
-        FormClosing+=delegate{StopTest();};
+        FormClosing+=delegate{StopTest();CancelBenchmark();};
         AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
         Go(0);
     }

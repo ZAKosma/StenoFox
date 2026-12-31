@@ -5,6 +5,8 @@ using System.Collections.Generic;
 using System.Linq;
 
 sealed partial class Settings {
+    System.Threading.CancellationTokenSource benchmarkJob;
+    void CancelBenchmark(){if(benchmarkJob!=null)benchmarkJob.Cancel();}
     readonly Label sectionNote=new Label(),results=new Label();
     CheckBox clickBuffer;
     readonly Button reset=new Button();
@@ -89,13 +91,29 @@ sealed partial class Settings {
         LabelAt(pages[6],"Shorter retention can permanently remove older copies on the next recovery scan or edit.",240);
         LabelAt(pages[6],"Set dictation history under General. Conversations still require permission before recording.",298);
         Pick(7,0,"Inference threads","Threads",new[]{0,1,2,3,4,6,8},"Automatic · up to 4","1","2","3","4","6","8");
-        Pick(7,47,"Keep model","CacheSeconds",new[]{0,15,60,180,600},"Release after dictation","15 seconds","1 minute","3 minutes","10 minutes");
-        Pick(7,94,"Final pass limit","RefineSeconds",new[]{30,60,120,300},"30 seconds","1 minute","2 minutes","5 minutes");
-        Pick(7,141,"Dictation queue","DictationQueue",new[]{4,8,15,30},"4 seconds","8 seconds","15 seconds","30 seconds");
-        Pick(7,188,"Talk queue","QueueSeconds",new[]{10,20,30,60,120},"10 seconds","20 seconds","30 seconds","60 seconds","120 seconds");
-        Pick(7,235,"Final engine","FinalModel",new[]{"whisper-small","whisper-base",Parakeet.Id},"Whisper Small Q5","Whisper Base Q5","Parakeet V3 INT8 · optional");
-        Pick(7,282,"Conversation model","ConversationModel",new[]{"whisper-small","whisper-base"},"Whisper Small Q5","Whisper Base Q5");
-        LabelAt(pages[7],"Install Parakeet in Speech models. Enable final pass in Dictation.",315);
+        Pick(7,36,"Live model cache","CacheSeconds",new[]{0,15,60,180,600},"Release after dictation","15 seconds","1 minute","3 minutes","10 minutes");
+        Pick(7,72,"Final pass limit","RefineSeconds",new[]{30,60,120,300},"30 seconds","1 minute","2 minutes","5 minutes");
+        Pick(7,108,"Dictation queue","DictationQueue",new[]{4,8,15,30},"4 seconds","8 seconds","15 seconds","30 seconds");
+        Pick(7,144,"Talk queue","QueueSeconds",new[]{10,20,30,60,120},"10 seconds","20 seconds","30 seconds","60 seconds","120 seconds");
+        Pick(7,180,"Final engine","FinalModel",new[]{"whisper-small","whisper-base",Parakeet.Id},"Whisper Small Q5","Whisper Base Q5","Parakeet V3 INT8 · optional");
+        Pick(7,216,"Conversation model","ConversationModel",new[]{"whisper-small","whisper-base"},"Whisper Small Q5","Whisper Base Q5");
+        Pick(7,252,"Whisper backend","Backend",new[]{0,1,2},"CPU only (default)","Automatic · CUDA if available","Prefer NVIDIA CUDA · CPU fallback");
+        Flag(7,288,"Prewarm final model while dictating","WarmFinal");
+        var benchmark=new Button();Style(benchmark,"Test performance…",false);Add(pages[7],benchmark,0,325,208,31);
+        var cudaStatus=new Label{Text=InferenceClient.CudaPackPresent(Application.StartupPath)?"CUDA pack installed · test to verify":"CUDA pack not installed",ForeColor=muted};
+        Add(pages[7],cudaStatus,218,328,262,30);
+        benchmark.Click+=async delegate{
+            if(benchmarkJob!=null){benchmarkJob.Cancel();return;}
+            StopTest();var snapshot=value.Copy();foreach(var write in writers)write(snapshot);snapshot.Normalize();
+            var job=benchmarkJob=new System.Threading.CancellationTokenSource();
+            benchmark.Text="Cancel benchmark";sectionNote.Text="Running fixed speech sample. No microphone or history access.";
+            try{
+                string report=await System.Threading.Tasks.Task.Run(()=>PerformanceProbe.Run(Application.StartupPath,snapshot,()=>job.IsCancellationRequested));
+                if(!IsDisposed&&!job.IsCancellationRequested)MessageBox.Show(this,report,"StenoFox performance",MessageBoxButtons.OK,MessageBoxIcon.Information);
+            }catch(OperationCanceledException){}
+            catch(Exception ex){if(!IsDisposed&&!job.IsCancellationRequested)MessageBox.Show(this,ex.Message,"Benchmark unavailable");}
+            finally{benchmarkJob=null;job.Dispose();if(!IsDisposed){benchmark.Text="Test performance…";sectionNote.Text=help[page];}}
+        };
         Pick(8,0,"Dictation silence","SpeechFloor",new[]{100,180,260,420,650},"100 · quiet room","180","260 · standard","420","650 · noisy room");
         Pick(8,47,"Talk sensitivity","Gate",new[]{0,1,2,3},"High · soft voices","Standard","Lower · background noise","Lowest · noisy room");
         Pick(8,94,"Min. speech","MinimumVoice",new[]{160,250,400,640},"160 ms · brief replies","250 ms · standard","400 ms","640 ms · filter short sounds");
@@ -112,7 +130,7 @@ sealed partial class Settings {
     void FindSettings(){
         string q=search.Text.Trim();int count=0,first=-1;
         for(int i=0;i<9;i++){
-            string[] terms={"hotkey shortcut voice commands activation insertion","mic latency noise","font theme colour color transparency waveform","privacy replacements login dictionary","language translate simultaneous microphone device","diarization speaker identification","delete expiry retention version backup","memory cpu speed latency processor whisper","noise threshold scroll topmost"};
+            string[] terms={"hotkey shortcut voice commands activation insertion","mic latency noise","font theme colour color transparency waveform","privacy replacements login dictionary","language translate simultaneous microphone device","diarization speaker identification","delete expiry retention version backup","memory cpu speed latency processor whisper GPU CUDA prewarm benchmark","noise threshold scroll topmost"};
             var text=terms[i]+" "+names[i]+" "+heads[i]+" "+help[i]+" "+string.Join(" ",pages[i].Controls.Cast<Control>().Where(c=>!(c is TextBox)).Select(c=>c.AccessibleName+" "+c.Text));
             bool match=q.Split(' ').All(part=>text.IndexOf(part,StringComparison.OrdinalIgnoreCase)>=0);
             tabs[i].Visible=match;

@@ -1,0 +1,21 @@
+STENOFOX 0.16.0 CHECKS
+Windows x64 .NET Framework 4.8 StenoFox.exe, WindowsCheck.exe and
+StenoFox.Inference.exe cross-compiled with C# 5 compatibility.
+Actual native CPU inference with Whisper Base Q5 and synthetic English sample
+under Linux .NET 10. The IPC uses the same inherited anonymous pipes as Windows.
+Passed CPU initialization, real recognition, second decode/translation,
+bounded sample count, missing CUDA fallback, simulated GPU startup failure,
+simulated GPU decode crash + real CPU retry, stalled startup cancellation,
+prewarmed dictation refinement, failed worker preserves live text.
+Benchmark: synthetic sample 3.13 s, 9 logical cores, 2 configured threads;
+startup 859 ms, first decode 1841 ms, second decode 1568 ms,
+warm RTF 0.50, peak worker resident memory 150 MiB. Example only; CPU load varies.
+Backend settings normalization and benchmark report passed.
+CUDA package SHA-256 matches the downloaded official pinned 1.8.1 package.
+GPU device discovery/real CUDA kernel execution, Windows GUI/hotkeys/mic,
+Windows resource endurance, and new Parakeet worker inference are not validated.
+Parakeet itself was previously tested in 0.15.0. GPU-failure tests use a
+synthetic subprocess stub, not a physical GPU. No GPU acceleration speed claim.
+
+Additional repeat run confirmed normal child-process exit after disposal.
+All 12 worker assertions passed; benchmark/migration check also passed.

@@ -32,3 +32,6 @@ obj/
 *.onnx
 *.weights
 parakeet-v3/
+
+# Optional GPU runtime
+cuda/

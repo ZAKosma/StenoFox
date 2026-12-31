@@ -19,7 +19,7 @@ Your personal offline stenographer. A lightweight Windows dictation and conversa
 
 ## Windows installation
 
-0.15.0 is an update to the existing complete 0.12.0/0.13.0 installation. Close StenoFox and extract the update into its folder. Preserve the native DLLs, existing English/Italian model directories, small-q5.bin and speaker model. Windows x64, .NET Framework 4.8 and a microphone are required. Whisper requires AVX2 and the matching x64 Visual C++ runtime. The preview is unsigned.
+0.16.0 is an update to the existing complete 0.12.0/0.13.0 installation. Close StenoFox and extract the update into its folder. Preserve the native DLLs, existing English/Italian model directories, small-q5.bin and speaker model. Windows x64, .NET Framework 4.8 and a microphone are required. Whisper requires AVX2 and the matching x64 Visual C++ runtime. The preview is unsigned.
 
 Use the tray **Speech models** menu to download a model or import its exact upstream ZIP/BIN, then activate it. Downloaded models are stored under %LOCALAPPDATA%\StenoFox\Models. Legacy installation model folders remain supported. Every managed import is checked against an exact byte count and pinned SHA-256, staged and atomically activated. Speech is not uploaded.
 
@@ -44,7 +44,7 @@ Automatic insertion routes supported Notepad controls via native editor messages
 
 Obtain the matching complete 0.12.0 release package; copy NAudio.dll and the native Vosk/Whisper DLLs, small-q5.bin, model/ and vosk-model-spk-0.4/ alongside this source. Optional model packs can be installed via the application. Run Rebuild.cmd to compile the Windows x64 .NET Framework app and RebuildCheck.cmd to compile diagnostics. Use the matching Whisper ABI. Copy sherpa-onnx.dll (net45), sherpa-onnx-c-api.dll, onnxruntime.dll from the pinned NuGet version 1.12.40, and the pinned Silero model from the update. See Neural-NOTICES.txt.
 
-See Checks15.txt for regression results. Native Windows GUI/audio/DPAPI testing and long-running resource tests remain necessary. See earlier checks for previous milestones.
+See Checks16.txt for regression results. Native Windows GUI/audio/DPAPI testing and long-running resource tests remain necessary. See earlier checks for previous milestones.
 
 ## Local data
 
@@ -64,4 +64,12 @@ Model catalog pins are in LanguageSupport.cs. Verify each upstream model license
 
 ## Optional neural engine
 
-Parakeet V3 INT8 is a CPU-only, non-streaming final refinement option. From Speech models, download or import the verified four-file model folder (671 MB), then choose Use selected. It retains Vosk live preview, vocabulary, voice commands, and recovered text; empty/failed managed final results use live text. Existing language selection still determines Vosk live recognition; Parakeet detects its supported European languages. Translation remains Whisper-only. Cold loads can take tens of seconds; use existing Whisper or Vosk-only settings for low resource usage. GPU acceleration and Windows endurance measurements remain future work.
+Parakeet V3 INT8 is a CPU-only, non-streaming final refinement option. From Speech models, download or import the verified four-file model folder (671 MB), then choose Use selected. It retains Vosk live preview, vocabulary, voice commands, and recovered text; empty/failed managed final results use live text. Existing language selection still determines Vosk live recognition; Parakeet detects its supported European languages. Translation remains Whisper-only. Cold loads can take tens of seconds; use existing Whisper or Vosk-only settings for low resource usage. GPU acceleration is optional for Whisper; Parakeet and Silero remain CPU-only. Windows GPU and endurance measurements remain future work.
+
+## Performance and optional acceleration (0.16.0)
+
+CPU remains the default. Install the optional pinned CUDA pack in the application's cuda subfolder; never overwrite the CPU DLLs. Requires a compatible NVIDIA GPU, driver, CUDA 12.1+ toolkit and VC++ x64 redistributable. In Performance, choose Automatic or Prefer NVIDIA CUDA, then Test performance. CUDA is reported only after Whisper confirms a CUDA backend, with CPU fallback on initialization or decoding failure.
+
+The final-pass/translation model runs in a dedicated child with two inherited anonymous pipes, bounded input and deadlines. The child is terminated on timeout, cancellation, or failure. Prewarming is opt-in and only holds the chosen model for the active buffered session; no heavy model remains resident when idle. The existing Live model cache setting applies to Vosk. Whisper and Parakeet still require prior model installation. The benchmark uses the included fixed synthetic 16 kHz sample, not user data. It reports startup/decode times, peak worker resident memory (not VRAM), and warm real-time factor.
+
+Rebuild.cmd also invokes RebuildInference.cmd to build StenoFox.Inference.exe. If rebuilding against an installed CUDA pack, the worker binary is copied to the cuda subfolder; keep the pinned runtime DLLs and managed Sherpa DLL there. WorkerTest.cs and WorkerMock.cs exercise the process protocol and simulated CUDA failure paths independently of Windows UI. No GPU throughput claim is made without hardware validation.
