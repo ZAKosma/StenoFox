@@ -1,0 +1,13 @@
+StenoFox 0.14.0 — Speech models and compatibility
+
+- Six selectable live dictation languages: English, Italian, Spanish, French, German and Portuguese (experimental).
+- Enhanced English Vosk model, optional lighter Whisper Base Q5 final-pass model; Small remains default.
+- Speech models tray manager: install via download or local import, verify exact length and pinned SHA-256, staged extraction, cancel, choose and remove inactive managed models.
+- Existing model folders and per-language pronunciation profiles remain compatible.
+- Adaptive RMS silence endpointing with opt-out; no audio discarded by this detector.
+- Automatic Notepad/Unicode, explicit Unicode typing, and clipboard-only review modes.
+- Read-only field rejection, safe native editor fallback before an attempted send and retained drafts.
+- Localized voice edits, language indicator, and transcript language metadata.
+- Additional tests for model installation, checksum failures, cancellation and language preferences.
+
+Neural Silero VAD, Parakeet, Sherpa-ONNX and new GPU runtimes are not included in this milestone.

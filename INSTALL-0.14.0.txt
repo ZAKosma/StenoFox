@@ -1,0 +1,24 @@
+STENOFOX 0.14.0 — Windows x64 preview update
+
+Requires a working 0.12.0 or 0.13.0 installation, with its native DLLs and models.
+Quit StenoFox in the system tray. Extract this ZIP directly into the existing
+installation folder, replacing StenoFox.exe and WindowsCheck.exe. Keep ALL
+existing native DLLs, small-q5.bin, English and Italian models, and speaker model.
+Launch StenoFox.exe.
+
+Right-click the tray fox > Speech models:
+  Select a model, Download (or Import file for its original ZIP/BIN),
+  wait for Verified, and choose Use selected.
+  Model downloads are optional and speech remains local.
+  Downloaded models are kept under %LOCALAPPDATA%\StenoFox\Models.
+  Remove only removes an inactive managed copy, never a bundled model.
+
+Settings > Dictation selects the spoken language and live model.
+Settings > Performance selects Small (existing) or optional Base Q5 final pass.
+Settings > Advanced selects automatic compatibility, Unicode, or copy-only mode.
+To use voice edits/refinement, choose buffered dictation or hold-to-talk.
+
+The traditional archive and settings under the VoxKey Windows user paths
+are unchanged. Do not delete these files when upgrading.
+The build is unsigned; verify the package comes from your trusted source.
+Windows microphone, clipboard, and UI require native testing.

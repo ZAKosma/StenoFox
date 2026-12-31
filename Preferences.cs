@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 
 partial class Options {
-    public string DictationCode="en";
+    public string DictationCode="en",DictationModel="",FinalModel="whisper-small";
+    public int InsertMethod;
+    public bool AdaptiveSpeech=true;
     public string Spoken="auto",Key="F8",Mic="",Rules="",ConversationInput="",SecondInput="";
     public bool WhisperFinal,Commands,HistoryNotice,Hold,Buffer,Compact,HideIdle,Ready;
     public bool KeepDictation=true,ReviewFirst;
@@ -30,6 +32,9 @@ partial class Options {
     static int Pick(int x, int fallback,params int[] valid){return Array.IndexOf(valid,x)<0?fallback:x;}
     public void Normalize(){
         DictationCode=LanguageSupport.Normalize(DictationCode);
+        DictationModel=LanguageSupport.Live(DictationCode,DictationModel).Id;
+        FinalModel=FinalModel=="whisper-base"?"whisper-base":"whisper-small";
+        InsertMethod=Pick(InsertMethod,0,0,1,2);
         if(!KeepDictation)RecordDictation=false;
         if(Array.IndexOf(Interaction.Keys,Key)<0)Key="F8";
         if(Array.IndexOf(Codes,Spoken)<0)Spoken="auto";

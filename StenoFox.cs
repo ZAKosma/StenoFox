@@ -60,7 +60,7 @@ partial class StenoFox : Form {
             MessageBox.Show("This shortcut is in use. Choose another on the Dictation page.","StenoFox");
             return false;
         }
-        if(opts.DictationCode!=next.DictationCode){ReleaseDecoder();personal=null;}
+        if(opts.DictationCode!=next.DictationCode||opts.DictationModel!=next.DictationModel){ReleaseDecoder();personal=null;}
         bound=true;opts=next;opts.Sync(true);ApplyRuntime();
         tray.Text="StenoFox  ·  "+opts.Key+"  ·  "+LanguageSupport.Name(opts.DictationCode);
         return true;
@@ -88,8 +88,14 @@ partial class StenoFox : Form {
     }
     void ChooseLanguage(string code){
         if(session!=null||dialog||draft!=""||preferences!=null)return;
-        if(!LanguageSupport.Installed(Application.StartupPath,code)){Notice("Install the "+LanguageSupport.Name(code)+" model first.");return;}
-        var next=opts.Copy();next.DictationCode=code;if(Bind(next))Place();
+        if(!LanguageSupport.Installed(Application.StartupPath,code,code==opts.DictationCode?opts.DictationModel:"")){Notice("Install the "+LanguageSupport.Name(code)+" model first.");return;}
+        var next=opts.Copy();next.DictationCode=code;next.DictationModel=LanguageSupport.Live(code,code==opts.DictationCode?opts.DictationModel:"").Id;if(Bind(next))Place();
+    }
+    void OpenModels(){
+        if(dialog||session!=null||preferences!=null||draft!="")return;
+        dialog=true;Hide();ReleaseDecoder();
+        try{using(var form=new ModelManager(opts,Application.StartupPath)){if(form.ShowDialog()==DialogResult.OK)Bind(form.Selection);}}catch(Exception e){Notice(e.Message);}
+        finally{dialog=false;Place();}
     }
     void Init(){
         Text="StenoFox";Icon=tray.Icon;
@@ -114,9 +120,9 @@ partial class StenoFox : Form {
         menu.Items.Add(once);
         once.Click+=delegate{recordNext=!recordNext;Invalidate();};
         var languageMenu=new ToolStripMenuItem("Dictation language");
-        var english=new ToolStripMenuItem("English");var italian=new ToolStripMenuItem("Italiano");
-        languageMenu.DropDownItems.AddRange(new ToolStripItem[]{english,italian});menu.Items.Add(languageMenu);
-        english.Click+=delegate{ChooseLanguage("en");};italian.Click+=delegate{ChooseLanguage("it");};
+        foreach(string lang in LanguageSupport.Codes){string code=lang;var item=new ToolStripMenuItem(LanguageSupport.Name(code)){Tag=code};item.Click+=delegate{ChooseLanguage(code);};languageMenu.DropDownItems.Add(item);}
+        menu.Items.Add(languageMenu);
+        var modelMenu=menu.Items.Add("Speech models",null,delegate{OpenModels();});
         var translate=menu.Items.Add("Conversations && translation",null,delegate{OpenDesk(true);});
         var library=menu.Items.Add("Transcript library",null,delegate{OpenDesk(false);});
         menu.Items.Add(new ToolStripSeparator());
@@ -136,7 +142,8 @@ partial class StenoFox : Form {
         });
         menu.Opening+=delegate{
             languageMenu.Enabled=session==null&&!dialog&&draft==""&&preferences==null;
-            english.Checked=opts.DictationCode=="en";italian.Checked=opts.DictationCode=="it";
+            foreach(ToolStripMenuItem item in languageMenu.DropDownItems){string code=(string)item.Tag;item.Checked=opts.DictationCode==code;item.Text=LanguageSupport.Name(code)+(LanguageSupport.Installed(Application.StartupPath,code,code==opts.DictationCode?opts.DictationModel:"")?"":" · not installed");}
+            modelMenu.Enabled=session==null&&!dialog&&draft==""&&preferences==null;
             once.Checked=opts.RecordDictation||recordNext;
             once.Text=!opts.KeepDictation?"Recording requires dictation history":opts.RecordDictation?"Recording all dictations · Settings > Audio":"Record next dictation";
             once.Enabled=opts.KeepDictation&&!opts.RecordDictation&&session==null&&!dialog;
@@ -182,11 +189,11 @@ partial class StenoFox : Form {
     }
     void StartSession(bool click){
         clicked=click;message="";
-        if(!LanguageSupport.Installed(Application.StartupPath,opts.DictationCode)){Notice(LanguageSupport.Name(opts.DictationCode)+" speech model missing. Install the matching model folder alongside StenoFox.exe.");return;}
+        if(!LanguageSupport.Installed(Application.StartupPath,opts.DictationCode,opts.DictationModel)){Notice(LanguageSupport.Name(opts.DictationCode)+" speech model missing. Open Speech models from the tray to install it.");return;}
         try{
             settingsDraft=InPreferences();
-            target=settingsDraft?null:new Target();
-            if(!settingsDraft&&!target.Safe()){target=null;message="Select a text field";Invalidate();Notice("Focus a supported text field first.");return;}
+            target=settingsDraft||opts.InsertMethod==2?null:new Target(opts.InsertMethod);
+            if(target!=null&&!target.Safe()){target=null;message="Select a text field";Invalidate();Notice("Focus a supported text field first.");return;}
             int device=Options.Devices().IndexOf(opts.Mic)-1;
             if(device< -1)throw new Exception("Selected microphone unavailable. Choose another in Settings.");
             string spellings="";
@@ -202,7 +209,7 @@ partial class StenoFox : Form {
             pendingId=opts.KeepDictation?dictation.Id:null;
             faultShown=pointDirty=false;lastPoint.Reset();
             if(preferences!=null)preferences.Recording(true);
-            session=new Session{Buffered=settingsDraft||(click&&opts.ClickBuffer)||opts.Buffer||Interaction.ReleaseStops(opts.Hold,clicked)};
+            session=new Session{Buffered=settingsDraft||opts.InsertMethod==2||(click&&opts.ClickBuffer)||opts.Buffer||Interaction.ReleaseStops(opts.Hold,clicked)};
             cancel=stopping=processing=false;progress="";
             bool edit=session.Buffered&&(opts.Commands||opts.WhisperFinal);
             bool refine=edit&&opts.WhisperFinal&&IsProcessorFeaturePresent(40);
@@ -227,8 +234,8 @@ partial class StenoFox : Form {
             Place();pulse.Start();
             Task.Run(()=>{
                 try{
-                    if(decoder==null)decoder=new Decoder(LanguageSupport.Model(Application.StartupPath,dictation.Language));
-                    decoder.Level=n=>level=n;decoder.Pause=opts.Pause;decoder.SpeechFloor=opts.SpeechFloor;
+                    if(decoder==null)decoder=new Decoder(LanguageSupport.Model(Application.StartupPath,dictation.Language,opts.DictationModel));
+                    decoder.Level=n=>level=n;decoder.Pause=opts.Pause;decoder.SpeechFloor=opts.SpeechFloor;decoder.Adaptive=opts.AdaptiveSpeech;
                     using(var pass=edit?new Dictation(refine,opts.Commands,opts.RefineSeconds,opts.Threads,dictation.Language):null){
                         decoder.Output=(s,final)=>{
                             string learned=final&&voice!=null?voice.Finish(personal,s):null;
@@ -249,7 +256,7 @@ partial class StenoFox : Form {
                         if(pass!=null&&!cancel){
                             Invoke((Action)delegate{processing=true;stopping=true;pulse.Stop();Invalidate();});
                             string warning;
-                            string text=pass.Render(vocab,System.IO.Path.Combine(Application.StartupPath,"small-q5.bin"),()=>cancel,
+                            string text=pass.Render(vocab,LanguageSupport.Refinement(Application.StartupPath,opts.FinalModel),()=>cancel,
                                 (n,total)=>Invoke((Action)delegate{progress="Whisper   "+n+" / "+total;Invalidate();}),out warning);
                             Invoke((Action)delegate{
                                 if(cancel)return;
@@ -272,7 +279,7 @@ partial class StenoFox : Form {
         if(final&&direct){
             dictation.Append(text,false);
             session.Add(text);
-            if(!settingsDraft&&!stopping&&!Down(16)&&!Down(17)&&!Down(18))session.Flush(false,target.Type);
+            if(target!=null&&!stopping&&!Down(16)&&!Down(17)&&!Down(18))session.Flush(false,target.Type);
         }
         bool command=final&&!direct&&opts.Commands;
         var spoken=LanguageSupport.Command(raw,dictation.Language);
@@ -301,8 +308,9 @@ partial class StenoFox : Form {
         Hide();
         if(session!=null&&!cancel){
             for(int i=0;i<50&&(Down(16)||Down(17)||Down(18)||Down(opts.Code));i++)await Task.Delay(20);
-            if(!settingsDraft&&!(opts.ReviewFirst&&session.Buffered)&&error==null)session.Flush(true,target.Type);
-            SetDraft(session.Pending);
+            if(target!=null&&!(opts.ReviewFirst&&session.Buffered)&&error==null)session.Flush(true,target.Type);
+            if(opts.InsertMethod==2&&!settingsDraft&&session.Pending!=""){try{Clipboard.SetText(session.Pending);Notice("Copied. Draft retained for review.");}catch(Exception ex){Notice("Clipboard busy. Draft retained. "+ex.Message);}}
+            SetDraft(error!=null&&session.Buffered&&session.Pending==""&&safety!=null?safety.Value:session.Pending);
         }
         bool saved=false;
         if(safety!=null&&dictation!=null){
@@ -344,7 +352,7 @@ partial class StenoFox : Form {
         dialog=true;
         try{
             if(InPreferences()){Notice("Select a destination outside Settings.");return;}
-            var dest=new Target();
+            var dest=new Target(opts.InsertMethod==1?1:0);
             for(int n=0;n<50&&(Down(16)||Down(17)||Down(119));n++)await Task.Delay(20);
             int count=dest.Type(draft);
             SetDraft(draft.Substring(count));
@@ -364,7 +372,8 @@ partial class StenoFox : Form {
                 var buttons=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=46};
                 var keep=new Button{Text="Keep draft",Width=150,Height=34};
                 var clear=new Button{Text="Discard",Width=96,Height=34};
-                var copy=new Button{Text="Copy",Width=96,Height=34};
+                var copy=new Button{Text="Copy",Width=80,Height=34};
+                var done=new Button{Text="Copy & finish",Width=126,Height=34};
                 keep.Click+=delegate{f.Close();};
                 box.TextChanged+=delegate{if(!draftClock.Enabled)draftClock.Start();};
                 draftClock.Tick+=delegate{draftClock.Stop();if(box.TextLength>0)DraftPoint(box.Text);};
@@ -377,8 +386,9 @@ partial class StenoFox : Form {
                     box.Clear();f.Close();
                 };
                 copy.Click+=delegate{try{if(box.TextLength>0)Clipboard.SetText(box.Text);}catch{Notice("Clipboard busy.");}};
-                Brand.Button(keep,true);Brand.Button(copy,false);Brand.Button(clear,false);
-                buttons.Controls.AddRange(new Control[]{keep,copy,clear});
+                done.Click+=delegate{try{if(box.TextLength>0){Clipboard.SetText(box.Text);if(pendingId!=null)archive.Checkpoint(new Entry{Title=ShortTitle(box.Text),Source=box.Text,Language=pendingLanguage},"Draft");}box.Clear();f.Close();}catch(Exception ex){Notice("Could not finish draft. "+ex.Message);}};
+                Brand.Button(keep,true);Brand.Button(copy,false);Brand.Button(clear,false);Brand.Button(done,false);
+                buttons.Controls.AddRange(new Control[]{keep,copy,done,clear});
                 f.Controls.Add(box);f.Controls.Add(help);f.Controls.Add(buttons);
                 f.ShowDialog();SetDraft(box.Text);
             }

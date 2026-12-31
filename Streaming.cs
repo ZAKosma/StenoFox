@@ -45,7 +45,8 @@ sealed class Decoder:IDisposable {
     readonly DataContractJsonSerializer json=new DataContractJsonSerializer(typeof(Result));
     IntPtr r,model;
     string last="";
-    int quiet;
+    readonly SpeechGate gate=new SpeechGate();
+    public bool Adaptive=false;
     public int Pause=800,SpeechFloor=260;
     public Action<string,bool> Output;
     public Action<int> Level;
@@ -59,7 +60,7 @@ sealed class Decoder:IDisposable {
         if(r!=IntPtr.Zero)throw new InvalidOperationException("Session already active.");
         r=vosk_recognizer_new(model,16000);
         if(r==IntPtr.Zero)throw new Exception("Cannot start Vosk.");
-        last="";quiet=0;
+        last="";gate.Reset();
     }
     string Parse(IntPtr ptr) {
         int len=0;
@@ -73,7 +74,7 @@ sealed class Decoder:IDisposable {
     void Commit(IntPtr ptr){
         string text=Parse(ptr);
         if(text!="")Output(text,true);
-        last="";quiet=0;
+        last="";gate.Boundary();
     }
     public void Feed(byte[] pcm){
         if(r==IntPtr.Zero)throw new InvalidOperationException("No active session.");
@@ -81,13 +82,13 @@ sealed class Decoder:IDisposable {
         for(int i=0;i<pcm.Length;i+=2){double v=BitConverter.ToInt16(pcm,i);sum+=v*v;}
         int rms=(int)Math.Sqrt(sum/Math.Max(1,pcm.Length/2));
         if(Level!=null)Level(Math.Min(100,(int)(Math.Sqrt(rms)*1.6)));
-        quiet=rms<SpeechFloor?quiet+pcm.Length/32:0;
+        gate.Observe(rms,pcm.Length/32,SpeechFloor,Adaptive);
         int state=vosk_recognizer_accept_waveform(r,pcm,pcm.Length);
         if(state<0)throw new Exception("Audio recognition failed.");
         if(state==1){Commit(vosk_recognizer_result(r));return;}
         string text=Parse(vosk_recognizer_partial_result(r));
         if(text!=last){last=text;Output(text,false);}
-        if(last!="" && quiet>=Pause)Commit(vosk_recognizer_final_result(r));
+        if(last!="" && gate.QuietMs>=Pause)Commit(vosk_recognizer_final_result(r));
     }
     public void End(bool discard) {
         if(r==IntPtr.Zero)return;

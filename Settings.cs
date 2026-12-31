@@ -48,7 +48,8 @@ sealed partial class Settings:OwnedForm {
     volatile int peak;
     WaveInEvent input;
     readonly CheckBox refine=new CheckBox(),commands=new CheckBox();
-    ComboBox key,mode,mic,output,profile,pause,view,idle,dictationLanguage;
+    ComboBox key,mode,mic,output,profile,pause,view,idle,dictationLanguage,liveModel;
+    ComboBox insertMethod;
     TextBox rules;
     ComboBox lines,size;
     readonly CheckBox reviewFirst=new CheckBox(),history=new CheckBox(),startup=new CheckBox();
@@ -108,8 +109,9 @@ sealed partial class Settings:OwnedForm {
         Add(pages[0],refine,0,124,480,30);Add(pages[0],commands,0,156,480,30);
         output.SelectedIndexChanged+=delegate{Hint();};
         note.ForeColor=mint;Add(pages[0],note,0,193,480,46);Hint();
-        dictationLanguage=Choice(0,"Spoken language",241,current.DictationCode=="it"?1:0,"English","Italiano (Italian)");
-        dictationLanguage.SelectedIndexChanged+=delegate{CommandHint();};CommandHint();
+        dictationLanguage=Choice(0,"Spoken language",241,Array.IndexOf(LanguageSupport.Codes,current.DictationCode),LanguageSupport.Names);
+        if(!wizard){liveModel=Choice(0,"Live model",279,0,"Default");}
+        dictationLanguage.SelectedIndexChanged+=delegate{RefreshLiveModel("");CommandHint();};RefreshLiveModel(current.DictationModel);CommandHint();
         if(!devices.Contains(current.Mic))devices.Add(current.Mic);
         var labels=devices.ToArray();if(!Options.Devices().Contains(current.Mic))labels[labels.Length-1]+=" (offline)";labels[0]="Windows default";
         mic=Choice(1,"Input",0,devices.IndexOf(current.Mic),labels);
@@ -127,7 +129,7 @@ sealed partial class Settings:OwnedForm {
         Style(train,"Teach a pronunciation",false);
         Add(pages[1],train,0,229,205,40);
         train.Enabled=trainer!=null;
-        train.Click+=delegate{StopTest();if(trainer!=null)trainer(devices[mic.SelectedIndex],dictationLanguage.SelectedIndex==1?"it":"en");};
+        train.Click+=delegate{StopTest();if(trainer!=null)trainer(devices[mic.SelectedIndex],LanguageSupport.Codes[dictationLanguage.SelectedIndex]);};
         Add(pages[1],new Label{Text=trainer==null?"Finish setup to start teaching names and phrases.":"Train short names and terms using the selected microphone.",ForeColor=muted},218,226,260,62);
         view=Choice(2,"While recording",0,current.Compact?1:0,"Expanding transcript","Compact waveform");
         idle=Choice(2,"When idle",43,current.HideIdle?1:0,"Keep bar visible","Hide in tray");
@@ -162,11 +164,18 @@ sealed partial class Settings:OwnedForm {
         AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
         Go(0);
     }
-    void CommandHint(){commands.Text=dictationLanguage.SelectedIndex==1?"Voice editing · a capo / nuovo paragrafo / cancella ultima frase":"Voice editing · new line / new paragraph / scratch that";}
+    void RefreshLiveModel(string selected){
+        if(liveModel==null)return;
+        string code=LanguageSupport.Codes[dictationLanguage.SelectedIndex];liveModel.Items.Clear();
+        foreach(var m in LanguageSupport.Models)if(!m.Final&&m.Code==code)liveModel.Items.Add(m);
+        liveModel.SelectedItem=LanguageSupport.Live(code,selected);
+    }
+    void CommandHint(){commands.Text="Voice edits · "+LanguageSupport.Commands(LanguageSupport.Codes[dictationLanguage.SelectedIndex]);commands.AutoEllipsis=true;}
     void Hint(){
-        output.Enabled=mode.SelectedIndex==0;
+        bool copyOnly=insertMethod==null?value.InsertMethod==2:insertMethod.SelectedIndex==2;
+        output.Enabled=mode.SelectedIndex==0&&!copyOnly;
         refine.Enabled=commands.Enabled=!output.Enabled||output.SelectedIndex==1||(!wizard&&clickBuffer!=null&&clickBuffer.Checked);
-        note.Text=!wizard&&clickBuffer!=null&&clickBuffer.Checked&&output.Enabled&&output.SelectedIndex==0?"Whisper and voice editing apply to bar clicks. The hotkey inserts each phrase.":!refine.Enabled?"Choose When I stop or Hold to talk to enable these options.":output.Enabled?"Tap "+key.Text+" once to listen. Tap again to finish.":"Hold "+key.Text+" while speaking. Release to insert. Clicking the bar always toggles recording.";
+        note.Text=copyOnly?"Copy-only mode keeps a reviewable draft and never types into the active window.":!wizard&&clickBuffer!=null&&clickBuffer.Checked&&output.Enabled&&output.SelectedIndex==0?"Whisper and voice editing apply to bar clicks. The hotkey inserts each phrase.":!refine.Enabled?"Choose When I stop or Hold to talk to enable these options.":output.Enabled?"Tap "+key.Text+" once to listen. Tap again to finish.":"Hold "+key.Text+" while speaking. Release to insert. Clicking the bar always toggles recording.";
     }
     void Go(int n){
         StopTest();page=n;title.Text=heads[n];
@@ -199,11 +208,12 @@ sealed partial class Settings:OwnedForm {
         var o=value.Copy();
         o.PreviewLines=int.Parse(lines.Text);o.TextSize=new[]{14,16,19,22}[size.SelectedIndex];
         o.ReviewFirst=reviewFirst.Checked;o.KeepDictation=history.Checked;o.WhisperFinal=refine.Checked;
-        o.DictationCode=dictationLanguage.SelectedIndex==1?"it":"en";o.Commands=commands.Checked;o.Key=key.Text;o.Hold=mode.SelectedIndex==1;o.Buffer=output.SelectedIndex==1;
+        o.DictationCode=LanguageSupport.Codes[dictationLanguage.SelectedIndex];o.DictationModel=liveModel!=null?((SpeechModel)liveModel.SelectedItem).Id:LanguageSupport.Live(o.DictationCode,o.DictationModel).Id;o.Commands=commands.Checked;o.Key=key.Text;o.Hold=mode.SelectedIndex==1;o.Buffer=output.SelectedIndex==1;
         o.Mic=devices[mic.SelectedIndex];o.Pause=300+pause.SelectedIndex*150;o.Profile=profile.SelectedIndex;
         o.HideIdle=idle.SelectedIndex==1;o.Compact=view.SelectedIndex==1;o.Alpha=alpha.Value;o.Rules=rules.Text;o.Ready=true;
         if(!wizard&&!SaveExtra(o))return;
         o.Normalize();
+        if(!LanguageSupport.Installed(Application.StartupPath,o.DictationCode,o.DictationModel)){if(MessageBox.Show("This model is not installed. Save anyway and install it using the tray Speech models menu?","Speech model missing",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;}
         if(!next.Enabled)return; if(!apply(o)){if(!wizard)search.Clear();Go(0);return;}
         if(starting!=startup.Checked){
             try{

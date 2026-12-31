@@ -57,6 +57,7 @@ sealed class Notepad {
         if(pid!=process||GetClassName(info.focus,name,name.Capacity)==0||!EditorPolicy.Supported(name.ToString()))return IntPtr.Zero;
         return info.focus;
     }
+    public bool Available {get{return editor!=IntPtr.Zero;}}
     public int Insert(string text,Func<bool> safe){
         if(editor==IntPtr.Zero||editor!=Focused()||!safe())return 0;
         return InsertAt(editor,text,()=>safe()&&Focused()==editor);

@@ -1,0 +1,8 @@
+0.14.0 validation
+
+- Windows x64 application and diagnostics cross-compiled against .NET Framework 4.8 references (C# 5).
+- Managed model test: 42 checks passed. All 8 catalog downloads matched pinned SHA-256 and byte count; all successfully imported and validated. Wrong hash, cancellation and staging cleanup passed.
+- Language preference normalization, old English default, mismatched language/model fallback, localized editing commands and adaptive RMS endpointing passed.
+- Native Vosk (Linux Python wheel native library through actual C# Decoder): English small and enhanced, Italian, Spanish, French, German generated nonempty text from synthetic speech. Recognition errors were common; this is a smoke test, not an accuracy benchmark. Portuguese model loaded but produced no text on the first synthesized sample; a longer Brazilian Portuguese sample via the native Python recognizer returned only a few words. Experimental status.
+- Native Whisper Base Q5 (Linux pinned Whisper.net Runtime 1.8.1) decoded an Italian synthetic phrase in Italian mode. It made recognition errors. This confirms model load and API compatibility, not measured speed or accuracy.
+- Native Windows text entry, clipboard, audio devices, model-manager UI, DPAPI and multi-hour resource usage have not been exercised. GPU acceleration, neural VAD, Parakeet and Sherpa are not included.

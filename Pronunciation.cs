@@ -76,7 +76,7 @@ sealed class Term {
     }
     public static bool Reserved(string text){
         string s=text.Trim().ToLowerInvariant();
-        return LanguageSupport.Command(s,"en")!=LanguageSupport.Edit.None||LanguageSupport.Command(s,"it")!=LanguageSupport.Edit.None;
+        return LanguageSupport.Reserved(s);
     }
 }
 

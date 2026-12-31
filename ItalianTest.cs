@@ -5,12 +5,12 @@ class ItalianTest {
     static void Main(){
         var o=new Options();Check(o.DictationCode=="en");
         o.ReadValue("DictationCode","IT");o.Normalize();Check(o.Copy().DictationCode=="it"&&o.Spoken=="auto");
-        o.ReadValue("DictationCode","es");o.Normalize();Check(o.DictationCode=="en");
+        o.ReadValue("DictationCode","zz");o.Normalize();Check(o.DictationCode=="en");
         Check(LanguageSupport.Command("a capo","it")==LanguageSupport.Edit.Line);
         Check(LanguageSupport.Command("a capo","en")==LanguageSupport.Edit.None);
         Check(LanguageSupport.Command("cancella l’ultima frase","it")==LanguageSupport.Edit.Undo);
         Check(Term.Reserved("nuovo paragrafo"));
-        Check(LanguageSupport.Installed(".","it"));
+        Check(LanguageSupport.Live("it").Legacy=="model-it");
         string warning;
         using(var pass=new Dictation(false,true,120,0,"it")){
             pass.Commit("buongiorno");pass.Commit("a capo");pass.Commit("elimina");pass.Commit("cancella ultima frase");pass.Commit("perché");pass.Commit("nuovo paragrafo");pass.Commit("grazie");
