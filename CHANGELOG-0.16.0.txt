@@ -1,0 +1,9 @@
+0.16.0 — hardware acceleration and performance diagnostics
+- Optional NVIDIA CUDA Whisper backend (matching Whisper.net.Runtime 1.8.1).
+- Separate inference child for Whisper final passes, conversation translation and
+  Parakeet refinement; private inherited anonymous pipes, bounded audio, no temp files.
+- CPU fallback if CUDA is missing, fails to initialize or crashes during decoding.
+- Optional final-model prewarming while dictating; release on session completion.
+- Performance page backend selector, live model cache, prewarm and benchmark.
+- Benchmark measures cold startup, two decodes, real-time factor, peak worker RAM.
+- Conversation loading can be cancelled. Windows GPU and endurance tests pending.

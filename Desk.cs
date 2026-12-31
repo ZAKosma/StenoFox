@@ -42,7 +42,8 @@ sealed class Desk:OwnedForm {
     readonly string[] codes=Options.Codes;
     List<Entry> all;
     Entry active;
-    bool changing,dirty,busy,ending;
+    bool changing,dirty,busy;
+    volatile bool ending,loadingEngine;
     readonly ComboBox mode=new ComboBox(),first=new ComboBox(),second=new ComboBox();
     readonly Label roster=new Label(),liveHeader=new Label();
     readonly int[] turns=new int[9];
@@ -254,13 +255,16 @@ sealed class Desk:OwnedForm {
         var tape=record.Checked?store.Record(row,devices.Length):null;
         LoadEntry(row);state.Text="Loading the offline model…";start.Text="Stop";start.BackColor=Color.LightSalmon;
         string failure=null;
-        Translator engine=null;VoiceMap map=null;
+        InferenceClient engine=null;VoiceMap map=null;
         var queue=currentPipe=new AudioPipe(options.QueueSeconds*1000/80*devices.Length,2560);
         try{
             if(!IsProcessorFeaturePresent(40))throw new Exception("Offline translation requires an AVX2-capable PC.");
             // Session overrides do not change saved defaults.
             string root=Application.StartupPath;
-            engine=await Task.Run(()=>new Translator(LanguageSupport.Refinement(root,options.ConversationModel),options.Threads));
+            loadingEngine=true;
+            engine=await Task.Run(()=>new InferenceClient(root,LanguageSupport.Refinement(root,options.ConversationModel),options.Threads,false,options.Backend,()=>loadingEngine&&ending));
+            loadingEngine=false;
+            if(engine.Fallback!="")state.Text=engine.Fallback;
             if(!ending&&choice==0)map=await Task.Run(()=>new VoiceMap(root,options.SpeakerLimit,options.MatchStyle));
             if(!ending){
                 int remaining=devices.Length;
@@ -308,7 +312,7 @@ sealed class Desk:OwnedForm {
                                 if(row.Title=="")row.Title=translated.Substring(0,Math.Min(36,translated.Length));
                                 row.Append(tag+translated,true);AppendLine(english,tag+translated);
                                 meta.Text=row.Language;title.Text=row.Title;
-                                state.Text=ending?"Finishing…":"Listening   ·   "+from+" → English"+(choice==0&&who==0?"   ·   Unsure who spoke":"");
+                                state.Text=ending?"Finishing…":"Listening   ·   "+engine.Backend+" · "+from+" → English"+(choice==0&&who==0?"   ·   Unsure who spoke":"");
                             });
                             store.Checkpoint(row,"Interrupted");
                             string original=from=="en"?translated:engine.Run(audio,from,false,count);
@@ -322,8 +326,10 @@ sealed class Desk:OwnedForm {
                     }finally{foreach(var detector in detectors)if(detector!=null)detector.Dispose();}
                 });
             }
-        }catch(Exception e){failure=e.Message;}
+        }catch(OperationCanceledException){if(!ending)failure="Inference cancelled.";}
+        catch(Exception e){failure=e.Message;}
         finally{
+            loadingEngine=false;
             queue.Dispose();currentPipe=null;
             foreach(var input in inputs)try{input.Dispose();}catch(Exception ex){failure=ex.Message;}
             inputs.Clear();if(map!=null)map.Dispose();

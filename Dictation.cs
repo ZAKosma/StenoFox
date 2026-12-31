@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Text;
+using System.Threading.Tasks;
 
 // Owned by the decoder worker. Only buffered sessions use this path.
 sealed class Dictation : IDisposable {
@@ -13,6 +14,16 @@ sealed class Dictation : IDisposable {
     int start;
     bool overflow;
     readonly int limit,workers;
+    Task<InferenceClient> warm;
+    volatile bool disposed;
+    public void StartWarm(string root,string model,bool parakeet,int backend,Func<bool> cancelled){
+        if(audio==null||warm!=null||disposed)return;
+        warm=Task.Run(()=>new InferenceClient(root,model,workers,parakeet,backend,()=>disposed||cancelled()));
+    }
+    InferenceClient Acquire(string root,string model,bool parakeet,int backend,Func<bool> cancelled){
+        if(warm==null)return new InferenceClient(root,model,workers,parakeet,backend,()=>disposed||cancelled());
+        var task=warm;warm=null;return task.GetAwaiter().GetResult();
+    }
     public Dictation(bool refine,bool voice,int seconds=120,int threads=0,string code="en"){
         language=LanguageSupport.Normalize(code);
         limit=seconds*32000;workers=threads;
@@ -40,10 +51,10 @@ sealed class Dictation : IDisposable {
         parts.Add(p);
         return p.Text.StartsWith("\r")?"Added "+raw:p.Text;
     }
-    public string Render(Vocabulary words,string model,Func<bool> cancelled,Action<int,int> progress,out string warning,bool parakeet=false){
+    public string Render(Vocabulary words,string model,Func<bool> cancelled,Action<int,int> progress,out string warning,bool parakeet=false,string root=null,int backend=0){
         warning="";
         var result=new StringBuilder();
-        Translator engine=null;Parakeet bird=null;
+        Translator engine=null;Parakeet bird=null;InferenceClient client=null;
         bool refine=audio!=null&&!overflow;
         if(overflow)warning="Final pass limit reached. Used the live transcript.";
         try{
@@ -63,13 +74,15 @@ sealed class Dictation : IDisposable {
                 if(refine&&!part.Learned&&part.Length>0&&part.Length<=25*32000){
                     try{
                         progress(i+1,parts.Count);
-                        if(parakeet){if(bird==null)bird=new Parakeet(model,workers);}else if(engine==null)engine=new Translator(model,workers);
+                        if(root!=null){if(client==null)client=Acquire(root,model,parakeet,backend,cancelled);}
+                        else if(parakeet){if(bird==null)bird=new Parakeet(model,workers);}else if(engine==null)engine=new Translator(model,workers);
                         int count=length/2,size=Math.Max(17600,count);
                         if(samples==null||samples.Length<size)samples=new float[size];
                         byte[] pcm=audio.GetBuffer();
                         for(int n=0;n<count;n++)samples[n]=BitConverter.ToInt16(pcm,part.Start+n*2)/32768f;
                         if(size>count)Array.Clear(samples,count,size-count);
-                        string revised=parakeet?bird.Run(samples,count):engine.Run(samples,language,false,size);
+                        string revised=client!=null?client.Run(samples,language,false,parakeet?count:size):parakeet?bird.Run(samples,count):engine.Run(samples,language,false,size);
+                        if(client!=null&&client.Fallback!="")warning=client.Fallback;
                         if(!string.IsNullOrWhiteSpace(revised))text=revised;
                         else warning="Used live text for an empty final result.";
                     }catch(Exception){refine=false;warning="Final engine unavailable. Kept the live text for remaining phrases.";}
@@ -79,9 +92,18 @@ sealed class Dictation : IDisposable {
                 result.Append(text);
             }
             return result.ToString();
-        }finally{if(engine!=null)engine.Dispose();if(bird!=null)bird.Dispose();}
+        }finally{if(engine!=null)engine.Dispose();if(bird!=null)bird.Dispose();if(client!=null)client.Dispose();}
     }
     public void Dispose(){
+        disposed=true;
+        if(warm!=null){
+            // The constructor observes disposed while waiting. If it already
+            // succeeded, the continuation releases the unused model process.
+            var pending=warm;warm=null;
+            bool finished=false;
+            try{finished=pending.Wait(3000);if(finished&&pending.Status==TaskStatus.RanToCompletion)pending.Result.Dispose();}catch{finished=true;}
+            if(!finished)pending.ContinueWith(t=>{if(t.Status==TaskStatus.RanToCompletion)t.Result.Dispose();else if(t.IsFaulted){var ignored=t.Exception;}},TaskScheduler.Default);
+        }
         if(audio!=null){
             Array.Clear(audio.GetBuffer(),0,(int)audio.Length);audio.Dispose();
         }

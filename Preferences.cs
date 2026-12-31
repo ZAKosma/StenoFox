@@ -4,7 +4,8 @@ using System.Collections.Generic;
 partial class Options {
     public string DictationCode="en",DictationModel="",FinalModel="whisper-small";
     public int InsertMethod;
-    public bool AdaptiveSpeech=true,NeuralVad=false;
+    public bool AdaptiveSpeech=true,NeuralVad=false,WarmFinal=false;
+    public int Backend=0;
     public string ConversationModel="whisper-small";
     public string Spoken="auto",Key="F8",Mic="",Rules="",ConversationInput="",SecondInput="";
     public bool WhisperFinal,Commands,HistoryNotice,Hold,Buffer,Compact,HideIdle,Ready;
@@ -37,6 +38,7 @@ partial class Options {
         FinalModel=FinalModel=="whisper-base"||FinalModel==Parakeet.Id?FinalModel:"whisper-small";
         ConversationModel=ConversationModel=="whisper-base"?"whisper-base":"whisper-small";
         InsertMethod=Pick(InsertMethod,0,0,1,2);
+        Backend=Pick(Backend,0,0,1,2);
         if(!KeepDictation)RecordDictation=false;
         if(Array.IndexOf(Interaction.Keys,Key)<0)Key="F8";
         if(Array.IndexOf(Codes,Spoken)<0)Spoken="auto";
