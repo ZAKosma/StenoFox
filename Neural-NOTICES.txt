@@ -1,0 +1,15 @@
+Sherpa-ONNX v1.12.40, Next-gen Kaldi development team / Xiaomi Corporation:
+https://github.com/k2-fsa/sherpa-onnx — Apache-2.0; see Sherpa-LICENSE.txt.
+Original unmodified managed and win-x64 native binaries from
+org.k2fsa.sherpa.onnx and org.k2fsa.sherpa.onnx.runtime.win-x64 v1.12.40 NuGet.
+ONNX Runtime 1.24.4, Microsoft Corporation, MIT; see license and notices.
+Silero VAD (unaltered 643854-byte upstream ONNX model), Silero Team, MIT.
+Source: https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
+Original project https://github.com/snakers4/silero-vad.
+Optional NVIDIA Parakeet TDT 0.6B v3 weights CC-BY-4.0 (NVIDIA Corporation):
+https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+https://creativecommons.org/licenses/by/4.0/
+ONNX export by k2-fsa (Apache-2.0), unchanged upstream files at pinned commit
+ed5d745623472f97cfc2e6c2916ee248798fc5a8:
+https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8
+Parakeet is downloaded separately by user choice; no audio is sent to the source.

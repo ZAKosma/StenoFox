@@ -41,7 +41,7 @@ sealed class Translator:IDisposable {
         if(samples==0||samples>pcm.Length)throw new ArgumentOutOfRangeException("samples");
         if(ctx==IntPtr.Zero)throw new ObjectDisposedException("Translator");
         var p=whisper_full_default_params(0);
-        p.threads=Math.Max(1,Math.Min(workers==0?3:workers,Math.Max(1,Environment.ProcessorCount-1)));
+        p.threads=Math.Max(1,Math.Min(workers==0?Math.Max(1,Math.Min(4,Environment.ProcessorCount/2)):workers,Math.Max(1,Environment.ProcessorCount-1)));
         p.audioCtx=Math.Min(1500,Math.Max(256,samples/320+100));
         p.language=Marshal.StringToHGlobalAnsi(source);
         p.translate=(byte)(english?1:0);p.progress=p.printTimes=0;p.noTimes=1;p.beam=3;p.best=1;p.increment=0;
@@ -70,6 +70,7 @@ sealed class Phrases {
         minimum=voiceMs*16;
         threshold=new[]{.000015,.000046,.00012,.00032}[gate];
     }
+    public NeuralSpeech Neural;
     int used,quiet,spoken;
     long clock;
     public long StartSample{get;private set;}
@@ -79,12 +80,13 @@ sealed class Phrases {
         int offset=0;
         while(offset+1<b.Length){
             int count=Math.Min((b.Length-offset)/2,current.Length-used);
+            bool? voice=Neural==null?null:Neural.Observe(b,offset,count*2);
             double energy=0;
             for(int i=0;i<count;i++,offset+=2){
                 float x=BitConverter.ToInt16(b,offset)/32768f;
                 current[used++]=x;energy+=x*x;
             }
-            if(energy>count*threshold){if(spoken==0)StartSample=clock;spoken+=count;quiet=0;}
+            if(voice??(energy>count*threshold)){if(spoken==0)StartSample=clock;spoken+=count;quiet=0;}
             else quiet=Math.Min(quiet+count,32000);
             if(spoken==0&&used>4800){
                 Array.Copy(current,used-4800,current,0,4800);used=4800;

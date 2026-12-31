@@ -260,7 +260,7 @@ sealed class Desk:OwnedForm {
             if(!IsProcessorFeaturePresent(40))throw new Exception("Offline translation requires an AVX2-capable PC.");
             // Session overrides do not change saved defaults.
             string root=Application.StartupPath;
-            engine=await Task.Run(()=>new Translator(Path.Combine(root,"small-q5.bin"),options.Threads));
+            engine=await Task.Run(()=>new Translator(LanguageSupport.Refinement(root,options.ConversationModel),options.Threads));
             if(!ending&&choice==0)map=await Task.Run(()=>new VoiceMap(root,options.SpeakerLimit,options.MatchStyle));
             if(!ending){
                 int remaining=devices.Length;
@@ -287,9 +287,13 @@ sealed class Desk:OwnedForm {
                 await Task.Run(()=>{
                     var chunks=new Phrases[devices.Length];
                     var languages=new HashSet<string>();
+                    var detectors=new NeuralSpeech[devices.Length];
+                    try{
                     for(int i=0;i<devices.Length;i++){
                         int track=i;
                         var part=chunks[i]=new Phrases(options.TurnLength,options.TurnPause,options.Gate,options.MinimumVoice);
+                        part.Neural=detectors[i]=new NeuralSpeech(root,options.NeuralVad,options.Gate);
+                        if(part.Neural.Requested&&!part.Neural.Active)Invoke((Action)(()=>state.Text="Silero unavailable · using RMS detection"));
                         part.Emit=(audio,count)=>{
                             string translated=engine.Run(audio,code,true,count);
                             string from=code=="auto"?engine.Language:code;
@@ -315,6 +319,7 @@ sealed class Desk:OwnedForm {
                     }
                     queue.DrainTracks((track,data)=>{if(tape!=null)tape.Add(track,data);chunks[track].Add(data);});
                     foreach(var chunk in chunks)chunk.Flush();
+                    }finally{foreach(var detector in detectors)if(detector!=null)detector.Dispose();}
                 });
             }
         }catch(Exception e){failure=e.Message;}

@@ -27,3 +27,8 @@ obj/
 *.wav
 *.raw
 .env
+
+# Optional neural model files
+*.onnx
+*.weights
+parakeet-v3/
