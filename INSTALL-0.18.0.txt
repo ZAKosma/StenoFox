@@ -1,0 +1,30 @@
+StenoFox 0.18.0 — Conversation Intelligence
+
+1. Quit StenoFox from the tray. Back up the application folder.
+2. Extract the update over your existing complete 0.17.0 installation.
+   Keep native DLLs, models, cuda folder, and local transcript data.
+   The inference protocol is unchanged from 0.17.0.
+3. Open Conversations and translation. Choose:
+   - Shared mic · auto voices: one mic with approximate voice clustering.
+   - Two inputs · simultaneous: two independent microphone inputs.
+   - Translation only: no speaker tags.
+   - System audio · auto voices: Windows default playback endpoint.
+   - Mic + system audio: separate source tracks; Speaker 1 is the microphone,
+     Speaker 2 is everything on the default playback endpoint.
+4. For calls use headphones so the mic does not recapture playback. Select
+   the desired Windows default output BEFORE starting. Stop/restart if the
+   output device changes. All sounds from that endpoint are captured, not
+   just the call application. Confirm permission to transcribe and optionally
+   record audio before starting. Audio recording remains opt-in.
+5. Optional Vocabulary button: enter speaker-specific names or terminology
+   before starting (session only, 240 UTF-8 bytes per prompt). With shared
+   mic/system-auto, speaker numbers are assigned in order and not identities.
+6. Auto language detection operates per turn, not per word or overlapping
+   voice inside a single input. Independent input tracks can differ in language.
+7. After stopping, Timeline lists speaker-tagged turns in timestamp order.
+   Search by speaker, words or language, then Go to turn or Go and play if
+   the entry has saved audio. Timeline works in both Conversations and Library.
+   Timestamp and cross-input playback alignment are approximate.
+8. Windows x64 / .NET Framework 4.8 / AVX2. The package is not a standalone
+   installation and is unsigned. Actual Windows loopback, GUI, device
+   switching, CUDA and long-duration memory testing remain pending.

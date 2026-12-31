@@ -19,7 +19,7 @@ Your personal offline stenographer. A lightweight Windows dictation and conversa
 
 ## Windows installation
 
-0.17.0 is an update to the existing complete 0.16.0 installation. See INSTALL-0.17.0.txt for worker compatibility with optional CUDA. Close StenoFox and extract the update into its folder. Preserve the native DLLs, existing English/Italian model directories, small-q5.bin and speaker model. Windows x64, .NET Framework 4.8 and a microphone are required. Whisper requires AVX2 and the matching x64 Visual C++ runtime. The preview is unsigned.
+0.18.0 is an update to the existing complete 0.17.0 installation. See INSTALL-0.18.0.txt for call audio setup. Worker protocol is unchanged from 0.17.0. Close StenoFox and extract the update into its folder. Preserve the native DLLs, existing English/Italian model directories, small-q5.bin and speaker model. Windows x64 and .NET Framework 4.8 are required; microphone modes also need a microphone. Whisper requires AVX2 and the matching x64 Visual C++ runtime. The preview is unsigned.
 
 Use the tray **Speech models** menu to download a model or import its exact upstream ZIP/BIN, then activate it. Downloaded models are stored under %LOCALAPPDATA%\StenoFox\Models. Legacy installation model folders remain supported. Every managed import is checked against an exact byte count and pinned SHA-256, staged and atomically activated. Speech is not uploaded.
 
@@ -40,6 +40,28 @@ Voice edits are language-dependent and work in buffered dictation. Settings list
 
 Automatic insertion routes supported Notepad controls via native editor messages and otherwise uses Unicode. Unicode-only and clipboard-and-review modes are selectable under Advanced. Copy-only does not type into another application and retains the held draft for review. The optional Silero neural VAD uses Sherpa-ONNX on CPU. Enable it in Advanced. Dictation still sends every frame to Vosk; conversation segmentation uses the selected detector. Missing model or managed initialization failures fall back to RMS.
 
+## Conversation intelligence
+
+Choose System audio to capture the Windows default playback endpoint using WASAPI,
+or Mic + system audio for separate local and remote-source tracks. The latter
+labels Speaker 1 as microphone and Speaker 2 as system audio, not individual remote
+participants. Use headphones and confirm permission; everything on that endpoint
+can be captured. Choose the default device before starting. Capture remains local.
+Opt-in recording stores the two existing PCM tracks; playback mixes them. Silence
+gaps are estimated from a monotonic clock, so precise hardware synchronization is
+not guaranteed. The resampler accepts common PCM16/24/32 and float32 formats.
+
+Automatic language detection is per turn. The original is recognized and
+checkpointed before translation; English only requires one decode. Speaker-number
+vocabulary hints are session-local, optional, and bounded to 240 UTF-8 bytes.
+Unknown speakers do not receive a prompt. Voice clustering is approximate; labels
+can be corrected after capture. Multiple speakers on the same simultaneous input
+are not separated, and mixed-language phrases may need manual correction.
+
+Open Timeline after capture or from Library to filter and jump to a speaker-tagged
+turn, or play recorded audio from its timestamp. Timeline ordering is chronological
+even when two inputs finish turns in a different order. Existing archives are compatible.
+
 ## Intelligent transcription
 
 Settings > Intelligence offers literal text (default), optional stop-time sentence
@@ -58,7 +80,7 @@ context leaves the computer.
 
 Obtain the matching complete 0.12.0 release package; copy NAudio.dll and the native Vosk/Whisper DLLs, small-q5.bin, model/ and vosk-model-spk-0.4/ alongside this source. Optional model packs can be installed via the application. Run Rebuild.cmd to compile the Windows x64 .NET Framework app and RebuildCheck.cmd to compile diagnostics. Use the matching Whisper ABI. Copy sherpa-onnx.dll (net45), sherpa-onnx-c-api.dll, onnxruntime.dll from the pinned NuGet version 1.12.40, and the pinned Silero model from the update. See Neural-NOTICES.txt.
 
-See Checks17.txt for regression results. Native Windows GUI/audio/DPAPI testing and long-running resource tests remain necessary. See earlier checks for previous milestones.
+See Checks18.txt for regression results. Native Windows GUI/audio/DPAPI testing and long-running resource tests remain necessary. See earlier checks for previous milestones.
 
 ## Local data
 

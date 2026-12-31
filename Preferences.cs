@@ -23,7 +23,7 @@ partial class Options {
     public bool Expanded=false,UseBook=true,UseRules=true,RecoveryReminder=true,AlwaysOnTop=true,ClickBuffer=false;
     public static readonly string[] Codes="auto es fr de it pt zh ja ko ar hi ru uk vi tl pl tr nl sv fa he id th el ro cs bn ta ur en".Split(' ');
     public static readonly string[] Languages="Auto · each turn|Spanish|French|German|Italian|Portuguese|Chinese|Japanese|Korean|Arabic|Hindi|Russian|Ukrainian|Vietnamese|Tagalog|Polish|Turkish|Dutch|Swedish|Persian|Hebrew|Indonesian|Thai|Greek|Romanian|Czech|Bengali|Tamil|Urdu|English".Split('|');
-    public static readonly string[] Modes={"Shared mic · auto voices","Two inputs · simultaneous","Translation only"};
+    public static readonly string[] Modes={"Shared mic · auto voices","Two inputs · simultaneous","Translation only","System audio · auto voices","Mic + system audio"};
     public Options Copy(){return (Options)MemberwiseClone();}
     public void ReadValue(string name,object stored){
         var field=typeof(Options).GetField(name);
@@ -52,7 +52,7 @@ partial class Options {
         TextSize=Pick(TextSize,16,14,16,19,22);
         Pause=Pick(Pause,600,300,450,600,750,900,1050,1200,1350,1500);
         Profile=Pick(Profile,0,0,1,2);
-        ConversationMode=Pick(ConversationMode,0,0,1,2);
+        ConversationMode=Pick(ConversationMode,0,0,1,2,3,4);
         TurnPause=Pick(TurnPause,500,320,500,720,960,1280);
         TurnLength=Pick(TurnLength,7,4,7,10,15);
         SpeakerLimit=Pick(SpeakerLimit,8,2,3,4,5,6,7,8);

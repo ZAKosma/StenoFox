@@ -65,8 +65,26 @@ sealed class Desk:OwnedForm {
         }
         roster.Text="Turns and latest language\r\n\r\n"+string.Join("\r\n\r\n",lines.ToArray())+"\r\n\r\nEdit labels after stopping.";
     }
-    readonly Button labels=new Button();
-    readonly List<WaveInEvent> inputs=new List<WaveInEvent>();
+    readonly Button labels=new Button(),timeline=new Button(),vocabulary=new Button();
+    readonly TurnVocabulary hints=new TurnVocabulary();
+    CallClock callClock;
+    Action<string> captureFault;
+    System.Diagnostics.Stopwatch captureClock;
+    long ElapsedSamples(){return captureClock==null?0:captureClock.ElapsedMilliseconds*16;}
+    void GoToTurn(){
+        if(active==null||busy)return;
+        var field=english.Focused&&TurnTags.Tag.IsMatch(english.Text)?english:TurnTags.Tag.IsMatch(source.Text)?source:english;
+        if(!TurnTags.Tag.IsMatch(field.Text)){state.Text="No speaker timestamps in this transcript.";return;}
+        using(var f=new TurnBrowser(field.Text,player.Attached)){
+            if(f.ShowDialog(this)!=DialogResult.OK)return;
+            var other=field==source?english:source;
+            var match=TurnIndex.Partner(field.Text,other.Text,f.Selected);
+            if(match!=null){other.Select(match.Index,match.Length);other.ScrollToCaret();}
+            field.Focus();field.Select(f.Selected.Index,f.Selected.Length);field.ScrollToCaret();
+            if(f.Listen)player.PlayFrom(f.Selected.Seconds*32000);
+        }
+    }
+    readonly List<IWaveIn> inputs=new List<IWaveIn>();
     void EditLabels(){
         if(active==null||busy)return;
         if(!TurnTags.Tag.IsMatch(source.Text)&&!TurnTags.Tag.IsMatch(english.Text)){state.Text="Choose a conversation with speaker tags.";return;}
@@ -107,10 +125,11 @@ sealed class Desk:OwnedForm {
         };
         Add(items,20,88,246,475);
         Btn(labels,"Edit speakers",598,576,160,EditLabels);
-        Caption("Review for errors.",771,583,165);
+        Btn(timeline,"Timeline",768,576,170,GoToTurn);
+        Btn(vocabulary,"Vocabulary",536,225,115,()=>{using(var f=new VocabularyDialog(hints,mode.SelectedIndex==1||mode.SelectedIndex==4?2:options.SpeakerLimit))f.ShowDialog(this);});
         foreach(var c in new[]{mode,first,second}){c.DropDownStyle=ComboBoxStyle.DropDownList;c.FlatStyle=FlatStyle.Flat;c.DropDownWidth=350;}
         mode.Items.AddRange(Options.Modes);
-        mode.AccessibleName="Conversation mode";first.AccessibleName="Input one";second.AccessibleName="Input two";
+        mode.AccessibleName="Conversation mode";first.AccessibleName="Microphone or input one";second.AccessibleName="Input two";
         first.Items.Add("Windows default");
         for(int i=0;i<WaveIn.DeviceCount;i++){
             string device=(i+1)+"  "+WaveIn.GetCapabilities(i).ProductName;
@@ -120,9 +139,9 @@ sealed class Desk:OwnedForm {
         first.SelectedIndex=devices.IndexOf(opts.ConversationInput==""?opts.Mic:opts.ConversationInput);
         if(second.Items.Count>0)second.SelectedIndex=second.Items.Count>1&&first.SelectedIndex<=1?1:0;
         mode.SelectedIndexChanged+=delegate{
-            second.Enabled=mode.SelectedIndex==1;
+            second.Enabled=mode.SelectedIndex==1;first.Enabled=mode.SelectedIndex!=3;
             if(second.Enabled&&first.SelectedIndex==0&&first.Items.Count>1)first.SelectedIndex=1;
-            state.Text=second.Enabled?"Use separate, isolated inputs for each speaker.":mode.SelectedIndex==0?"Pause between turns. Speaker ? means uncertain.":"Translate without speaker tags.";
+            vocabulary.Enabled=mode.SelectedIndex!=2;state.Text=second.Enabled?"Use separate, isolated inputs for each speaker.":mode.SelectedIndex==0?"Pause between turns. Speaker ? means uncertain.":mode.SelectedIndex==3?"Captures Windows default playback audio.":mode.SelectedIndex==4?"Speaker 1 = microphone; Speaker 2 = system audio.":"Translate without speaker tags.";
         };
         mode.SelectedIndex=opts.ConversationMode;
         if(opts.SecondInput!="")second.SelectedIndex=Math.Max(-1,devices.IndexOf(opts.SecondInput)-1);
@@ -159,7 +178,7 @@ sealed class Desk:OwnedForm {
             if(!LeaveEntry()){changing=true;items.SelectedItem=active;changing=false;return;}
             LoadEntry(row);
         };
-        meter.Tick+=delegate{volume.Value=level;level=0;};
+        meter.Tick+=delegate{volume.Value=level;level=0;var c=callClock;if(c!=null&&!ending)try{lock(c)c.Idle(ElapsedSamples());}catch(Exception ex){if(captureFault!=null)captureFault(ex.Message);}};
         FormClosing+=(o,e)=>{
             if(busy){e.Cancel=true;End();return;}
             if(!LeaveEntry()){e.Cancel=true;return;}
@@ -204,7 +223,7 @@ sealed class Desk:OwnedForm {
         title.Text=row==null?"":row.Title;source.Text=row==null?"":row.Source;english.Text=row==null?"":row.English;
         meta.Text=row==null?"":row.Language+"   ·   "+row.When.ToLocalTime().ToString("g");
         source.ReadOnly=title.ReadOnly=row==null||busy;english.ReadOnly=source.ReadOnly||!row.Conversation;
-        labels.Enabled=row!=null&&row.Conversation&&!busy;remove.Enabled=row!=null&&!busy;save.Enabled=false;
+        labels.Enabled=row!=null&&row.Conversation&&!busy;timeline.Enabled=labels.Enabled;vocabulary.Enabled=!busy&&mode.SelectedIndex!=2;remove.Enabled=row!=null&&!busy;save.Enabled=false;
         state.Text=row==null?"Pause between turns on a shared mic. Speaker ? means uncertain.":row.Conversation?"Saved conversation   ·   Edit either side below":"Saved dictation   ·   Edit the original below";
         if(player.Attached&&row.Conversation)state.Text="Double-click a timestamp to play from that turn.";
         changing=false;
@@ -242,9 +261,9 @@ sealed class Desk:OwnedForm {
         if(busy){End();return;}
         if(!consent.Checked){state.Text="Confirm permission before starting.";consent.Focus();return;}
         if(!LeaveEntry())return;
-        if(first.SelectedIndex<0){state.Text="Choose an available input before recording.";return;}
+        if(mode.SelectedIndex!=3&&first.SelectedIndex<0){state.Text="Choose an available input before recording.";return;}
         int choice=mode.SelectedIndex;
-        int[] devices=choice==1?new[]{first.SelectedIndex-1,second.SelectedIndex}:new[]{first.SelectedIndex-1};
+        int[] devices=choice==1?new[]{first.SelectedIndex-1,second.SelectedIndex}:choice==3?new[]{-2}:choice==4?new[]{first.SelectedIndex-1,-2}:new[]{first.SelectedIndex-1};
         if(choice==1&&(devices[0]<0||devices[1]<0||devices[0]==devices[1])){
             state.Text="Choose two distinct input devices by name.";return;
         }
@@ -255,6 +274,7 @@ sealed class Desk:OwnedForm {
         var tape=record.Checked?store.Record(row,devices.Length):null;
         LoadEntry(row);state.Text="Loading the offline model…";start.Text="Stop";start.BackColor=Color.LightSalmon;
         string failure=null;
+        captureFault=message=>{failure=message;End();};
         InferenceClient engine=null;VoiceMap map=null;
         var queue=currentPipe=new AudioPipe(options.QueueSeconds*1000/80*devices.Length,2560);
         try{
@@ -265,29 +285,48 @@ sealed class Desk:OwnedForm {
             engine=await Task.Run(()=>new InferenceClient(root,LanguageSupport.Refinement(root,options.ConversationModel),options.Threads,false,options.Backend,()=>loadingEngine&&ending));
             loadingEngine=false;
             if(engine.Fallback!="")state.Text=engine.Fallback;
-            if(!ending&&choice==0)map=await Task.Run(()=>new VoiceMap(root,options.SpeakerLimit,options.MatchStyle));
+            if(!ending&&(choice==0||choice==3))try{map=await Task.Run(()=>new VoiceMap(root,options.SpeakerLimit,options.MatchStyle));}
+            catch(Exception){state.Text="Voice model unavailable; using unassigned speaker tags."; }
             if(!ending){
                 int remaining=devices.Length;
                 for(int i=0;i<devices.Length;i++){
                     int track=i;
-                    var mic=new WaveInEvent{DeviceNumber=devices[i],WaveFormat=new WaveFormat(16000,16,1),BufferMilliseconds=80,NumberOfBuffers=5};
+                    bool loop=devices[i]==-2;
+                    IWaveIn mic=loop?(IWaveIn)new WasapiLoopbackCapture():new WaveInEvent{DeviceNumber=devices[i],WaveFormat=new WaveFormat(16000,16,1),BufferMilliseconds=80,NumberOfBuffers=5};
                     inputs.Add(mic);
-                    mic.DataAvailable+=(o,e)=>{
-                        var b=e.Buffer;
-                        int peak=0;for(int j=0;j+1<e.BytesRecorded;j+=2)peak=Math.Max(peak,Math.Abs((int)BitConverter.ToInt16(b,j)));
+                    Action<byte[],int> push=(b,n)=>{
+                        if(currentPipe!=queue)return;
+                        int peak=0;for(int j=0;j+1<n;j+=2)peak=Math.Max(peak,Math.Abs((int)BitConverter.ToInt16(b,j)));
                         level=Math.Max(level,Math.Min(100,(int)Math.Sqrt(peak)));
-                        if(!queue.Write(b,e.BytesRecorded,track)&&System.Threading.Interlocked.CompareExchange(ref failure,"Transcription fell behind. Recording stopped.",null)==null)
+                        if(!queue.Write(b,n,track)&&System.Threading.Interlocked.CompareExchange(ref failure,"Transcription fell behind. Recording stopped.",null)==null)
                             BeginInvoke((Action)delegate{if(currentPipe==queue)End();});
                     };
+                    if(loop){
+                        var format=mic.WaveFormat;
+                        bool ieee=format.Encoding==WaveFormatEncoding.IeeeFloat;
+                        if(format.Encoding==WaveFormatEncoding.Extensible){
+                            var ext=(WaveFormatExtensible)format;
+                            ieee=ext.SubFormat==new Guid("00000003-0000-0010-8000-00aa00389b71");
+                            if(!ieee&&ext.SubFormat!=new Guid("00000001-0000-0010-8000-00aa00389b71"))throw new NotSupportedException("Unsupported output audio format.");
+                        }else if(!ieee&&format.Encoding!=WaveFormatEncoding.Pcm)throw new NotSupportedException("Unsupported output audio format.");
+                        var converter=new CallResampler(format.SampleRate,format.Channels,format.BitsPerSample,ieee);
+                        var clock=callClock=new CallClock(push);
+                        mic.DataAvailable+=(o,e)=>{
+                            try{lock(clock){clock.Before(ElapsedSamples(),(long)e.BytesRecorded/format.BlockAlign*16000/format.SampleRate);converter.Push(e.Buffer,e.BytesRecorded,clock.Data);}}
+                            catch(Exception ex){if(System.Threading.Interlocked.CompareExchange(ref failure,ex.Message,null)==null)BeginInvoke((Action)delegate{if(currentPipe==queue)End();});}
+                        };
+                    }else mic.DataAvailable+=(o,e)=>push(e.Buffer,e.BytesRecorded);
                     mic.RecordingStopped+=(o,e)=>{
                         if(queue!=currentPipe)return;
                         if(e.Exception!=null)failure=e.Exception.Message;
+                        if(loop&&callClock!=null)try{lock(callClock){callClock.Gap(ElapsedSamples());callClock.Flush();}}catch(Exception ex){failure=ex.Message;}
                         if(System.Threading.Interlocked.Decrement(ref remaining)==0)queue.Complete();
-                        if(!ending){if(failure==null)failure="An input stopped unexpectedly.";End();}
+                        if(!ending){if(failure==null)failure="An input stopped unexpectedly.";BeginInvoke((Action)delegate{if(currentPipe==queue)End();});}
                     };
                 }
+                captureClock=System.Diagnostics.Stopwatch.StartNew();
                 foreach(var input in inputs)input.StartRecording();
-                meter.Start();if(tape!=null){record.Text="● REC audio";record.ForeColor=Color.LightSalmon;}state.Text=choice==1?"Listening on two inputs   ·   Speaker 1 and Speaker 2":"Listening   ·   Pause briefly between turns.";
+                meter.Start();if(tape!=null){record.Text="● REC audio";record.ForeColor=Color.LightSalmon;}state.Text=choice==4?"Listening · microphone + Windows playback":choice==3?"Listening · Windows playback":choice==1?"Listening on two inputs · Speaker 1 and Speaker 2":"Listening · Pause briefly between turns.";
                 await Task.Run(()=>{
                     var chunks=new Phrases[devices.Length];
                     var languages=new HashSet<string>();
@@ -299,26 +338,35 @@ sealed class Desk:OwnedForm {
                         part.Neural=detectors[i]=new NeuralSpeech(root,options.NeuralVad,options.Gate);
                         if(part.Neural.Requested&&!part.Neural.Active)Invoke((Action)(()=>state.Text="Silero unavailable · using RMS detection"));
                         part.Emit=(audio,count)=>{
-                            string translated=engine.Run(audio,code,true,count);
-                            string from=code=="auto"?engine.Language:code;
-                            if(string.IsNullOrEmpty(from))from="auto";
-                            if(translated=="")return;
-                            int who=choice==0?map.Identify(audio,count):track+1;
-                            string tag=choice==2?"":TurnTags.Prefix(part.StartSample,who,from);
+                            int who=track+1;
+                            if(choice==0||choice==3){
+                                who=0;
+                                if(map!=null)try{who=map.Identify(audio,count);}catch{map.Dispose();map=null;}
+                            }
+                            string prompt=choice==2?"":hints.Get(who);
+                            string original=engine.Run(audio,code,false,count,prompt);
+                            string from=ConversationDecode.Language(code,engine.Language);
+                            if(original=="")return;
+                            float score=engine.Confidence;
+                            string label=choice==4?(track==0?"Microphone":"System audio"):"";
+                            string tag=choice==2?"":TurnTags.Prefix(part.StartSample,who,from,label);
                             languages.Add(from);
+                            // Recover original text before translating; keep both sides aligned even on failure.
                             Invoke((Action)delegate{
                                 if(choice!=2)CountTurn(who,from);
                                 row.Language=(languages.Count>1?"Mixed":from)+" → en";
-                                if(row.Title=="")row.Title=translated.Substring(0,Math.Min(36,translated.Length));
-                                row.Append(tag+translated,true);AppendLine(english,tag+translated);
+                                if(row.Title=="")row.Title=original.Substring(0,Math.Min(36,original.Length));
+                                row.Append(tag+original,false);AppendLine(source,tag+original);
                                 meta.Text=row.Language;title.Text=row.Title;
-                                state.Text=ending?"Finishing…":"Listening   ·   "+engine.Backend+" · "+from+" → English"+(choice==0&&who==0?"   ·   Unsure who spoke":"");
+                                state.Text=ending?"Finishing…":"Transcribing   ·   "+from+(options.ConfidenceHints&&ConfidenceScore.Low(score,options.ConfidenceFloor)?"   ·   Check last phrase":"")+((choice==0||choice==3)&&who==0?"   ·   Speaker unassigned":"");
                             });
                             store.Checkpoint(row,"Interrupted");
-                            string original=from=="en"?translated:engine.Run(audio,from,false,count);
-                            if(original=="")original="[unclear]";
-                            Invoke((Action)delegate{row.Append(tag+original,false);AppendLine(source,tag+original);});
+                            Exception translateError;
+                            string translated=ConversationDecode.English(original,from,language=>engine.Run(audio,language,true,count),out translateError);
+                            Invoke((Action)delegate{row.Append(tag+translated,true);AppendLine(english,tag+translated);});
                             store.Save(row);
+                            if(translateError==null)store.ClearPoint(row.Id,"Interrupted");
+                            if(translateError!=null)throw translateError;
                         };
                     }
                     queue.DrainTracks((track,data)=>{if(tape!=null)tape.Add(track,data);chunks[track].Add(data);});
@@ -330,10 +378,10 @@ sealed class Desk:OwnedForm {
         catch(Exception e){failure=e.Message;}
         finally{
             loadingEngine=false;
-            queue.Dispose();currentPipe=null;
+            currentPipe=null;callClock=null;captureClock=null;captureFault=null;queue.Dispose();
             foreach(var input in inputs)try{input.Dispose();}catch(Exception ex){failure=ex.Message;}
             inputs.Clear();if(map!=null)map.Dispose();
-            mode.Enabled=first.Enabled=true;second.Enabled=choice==1;
+            mode.Enabled=true;first.Enabled=choice!=3;second.Enabled=choice==1;
             if(engine!=null)engine.Dispose();
             meter.Stop();volume.Value=0;consent.Checked=false;
             ShowVoices(false);busy=false;start.Text="Start listening";start.BackColor=mint;

@@ -1,0 +1,19 @@
+0.18.0 — Conversation Intelligence
+
+- WASAPI default playback endpoint capture; optional microphone and system
+  streams captured independently. Float/PCM folding, streaming 16 kHz
+  resampling and bounded batching; silent output gaps estimated from a clock.
+- Local, speaker-number-specific vocabulary prompts for original Whisper
+  recognition in tagged conversations. No persistent voice identity profiles.
+- More conservative adaptive voice centroids, invalid-vector checks and
+  unknown-speaker fallback when a voice model is unavailable.
+- Auto-language source-first recognition, then English translation when needed.
+  English turns skip redundant decode. Checkpoint original before translation;
+  missing translation gets an explicit aligned placeholder.
+- Searchable, chronological turn timeline in conversation view and library,
+  paired selection in conversation view, audio playback from chosen turn.
+- Long timestamps (including >24 hours) supported in playback navigation.
+- No transcript or audio format change; unchanged worker protocol.
+- Limits: default output rather than per-application capture; timing and
+  diarization are approximate; one detected language per turn; no overlapping
+  same-input speaker separation. Per-speaker vocabulary is session-only.

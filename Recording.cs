@@ -77,10 +77,12 @@ sealed class Replay:IDisposable {
     public static long Timestamp(string text,int cursor){
         if(text.Length==0||cursor<0||cursor>=text.Length)return -1;
         int i=text.LastIndexOf('\n',cursor)+1;
-        if(cursor-i>9||i+10>text.Length||text[i]!='['||text[i+9]!=']'&&text[i+9]!=' ')return -1;
-        TimeSpan time;
-        if(!TimeSpan.TryParseExact(text.Substring(i+1,8),@"hh\:mm\:ss",System.Globalization.CultureInfo.InvariantCulture,out time))return -1;
-        return (long)time.TotalSeconds*32000;
+        int end=text.IndexOf(']',i);if(end<0||cursor>end||text[i]!='[')return -1;
+        var match=System.Text.RegularExpressions.Regex.Match(text.Substring(i,Math.Min(end-i+1,256)),@"^\[(\d+):(\d\d):(\d\d)(?: \||\])");
+        if(!match.Success||cursor-i>match.Length-1)return -1;
+        long h;int m,s;
+        if(!long.TryParse(match.Groups[1].Value,out h)||h>100000||!int.TryParse(match.Groups[2].Value,out m)||!int.TryParse(match.Groups[3].Value,out s)||m>=60||s>=60)return -1;
+        return (h*3600+m*60+s)*32000L;
     }
     public long Length{get;private set;}
     public long Position{get;private set;}

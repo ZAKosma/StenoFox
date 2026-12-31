@@ -88,12 +88,16 @@ sealed class Playback:Panel {
         }else if(!paused){output.Pause();paused=true;tick.Stop();play.Text="Play";return;}
         output.Play();paused=false;play.Text="Pause";tick.Start();
     }
+    public void PlayFrom(long position){
+        if(!Attached||position<0||position>=length)return;
+        Try(()=>{StopAudio();at=position&~1L;ShowTime();Toggle();});
+    }
     public void Link(TextBoxBase text){
         text.MouseDoubleClick+=(o,e)=>{
             if(!Attached||length==0)return;
             long position=Replay.Timestamp(text.Text,text.GetCharIndexFromPosition(e.Location));
             if(position<0||position>=length)return;
-            Try(()=>{StopAudio();at=position;ShowTime();Toggle();});
+            PlayFrom(position);
         };
     }
     public void StopAudio(){
