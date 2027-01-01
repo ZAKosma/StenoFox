@@ -35,3 +35,6 @@ parakeet-v3/
 
 # Optional GPU runtime
 cuda/
+
+# Installer output
+builds/

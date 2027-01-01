@@ -1,0 +1,48 @@
+name: Windows installer
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'Build-Installer.ps1'
+      - 'StenoFox.iss'
+      - '*.cs'
+      - 'Rebuild*.cmd'
+      - '.github/workflows/windows-installer.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Inno Setup if needed
+        shell: powershell
+        run: |
+          $paths = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+            "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 7\ISCC.exe"
+          )
+          if (-not ($paths | Where-Object { Test-Path $_ })) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed." }
+          }
+      - name: Build installer
+        shell: powershell
+        run: .\Build-Installer.ps1
+      - name: Verify installer hash
+        shell: powershell
+        run: |
+          $setup = @(Get-ChildItem .\builds -Recurse -Filter '*-Setup-x64.exe')
+          if ($setup.Count -ne 1) { throw 'Expected one installer.' }
+          $expected = (Get-Content (Join-Path $setup[0].DirectoryName 'SHA256SUMS.txt')).Split(' ')[0]
+          if ((Get-FileHash $setup[0].FullName -Algorithm SHA256).Hash -ne $expected) { throw 'Installer hash mismatch.' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StenoFox-Windows-x64-Installer
+          path: builds/**/*
+          if-no-files-found: error
