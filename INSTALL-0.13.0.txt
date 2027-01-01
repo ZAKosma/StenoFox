@@ -1,0 +1,15 @@
+StenoFox 0.13.0 — Italian update (Windows x64)
+
+Requires a working complete 0.12.0 installation.
+1. Quit StenoFox from the notification area.
+2. Extract this ZIP directly into the existing installation folder.
+3. Replace StenoFox.exe and WindowsCheck.exe when prompted.
+4. Keep the existing native DLLs, model/, small-q5.bin and speaker model.
+5. Launch StenoFox.exe. Settings > Dictation > Spoken language > Italiano.
+   Save changes, or use the tray language menu to switch directly.
+
+Existing preferences, library and recovery remain in their original user profile.
+Italian live dictation works offline. Whisper final pass stays in Italian.
+Italian model source: https://alphacephei.com/vosk/models/vosk-model-small-it-0.22.zip
+Model license: Apache 2.0 (included).
+This is an unsigned preview. Native Windows testing is still required.
