@@ -19,6 +19,8 @@ Your personal offline stenographer. A lightweight Windows dictation and conversa
 
 ## Windows installation
 
+For a fresh Windows installer build, see [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md). Run `Build-Installer.ps1` after installing Inno Setup; no previous portable installation is needed. The resulting setup executable includes CPU dependencies and default models.
+
 0.20.0 is an unsigned release candidate for an existing complete 0.19.0 installation. Quit StenoFox, extract the update into a **separate folder**, then run Update.cmd and select the existing application directory. The helper verifies payload hashes, backs up originals and stages replacements. Rollback.cmd restores the most recent backup; Uninstall.cmd conservatively removes executables while retaining data and models. See INSTALL-0.20.0.txt. The worker protocol and archive formats are unchanged. Windows x64/.NET Framework 4.8 required. Native Windows validation remains pending.
 
 Tray > Diagnostics shows local event categories (no transcript or audio), process memory and handles. Events are bounded to two rotating files; copy/clear controls are explicit. Run WindowsCheck.exe with a cycle count from 1 to 500 (default 50) for local insertion, protected storage and repeated dialog tests.
