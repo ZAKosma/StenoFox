@@ -7,6 +7,23 @@ class OwnedForm:Form {
     public OwnedForm(){Icon=Own(Icon.ExtractAssociatedIcon(Application.ExecutablePath));}
     readonly List<IDisposable> resources=new List<IDisposable>();
     protected T Own<T>(T item) where T:IDisposable {resources.Add(item);return item;}
+    protected override void OnShown(EventArgs e){
+        base.OnShown(e);
+        var area=Screen.FromControl(this).WorkingArea;
+        if(Width>area.Width||Height>area.Height){
+            MinimumSize=new Size(Math.Min(MinimumSize.Width,area.Width),Math.Min(MinimumSize.Height,area.Height));
+            AutoScroll=true;Size=new Size(Math.Min(Width,area.Width),Math.Min(Height,area.Height));
+        }
+        Location=new Point(Math.Max(area.Left,Math.Min(Left,area.Right-Width)),Math.Max(area.Top,Math.Min(Top,area.Bottom-Height)));
+        NameControls(this);
+    }
+    static void NameControls(Control root){
+        foreach(Control c in root.Controls){
+            if(String.IsNullOrEmpty(c.AccessibleName)&&(c is Button||c is CheckBox||c is RadioButton||c is Label)&&!String.IsNullOrEmpty(c.Text))
+                c.AccessibleName=c.Text.Replace("&","");
+            NameControls(c);
+        }
+    }
     protected override void Dispose(bool disposing){
         try{base.Dispose(disposing);}
         finally{

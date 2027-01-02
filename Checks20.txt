@@ -1,0 +1,20 @@
+0.20.0 — cross-platform release checks
+PASS verified update
+PASS private files preserved
+PASS rollback restores originals and removes introduced file
+PASS rollback idempotent
+PASS bad hash rejected
+PASS rejection leaves installation untouched
+PASS path traversal rejected
+PASS duplicate rejected
+PASS injected replacement failure
+PASS automatic rollback restores files
+PASS interrupted update blocks another update
+PASS interrupted transaction recoverable
+PASS older backup cannot override newer
+PASS newest rollback selected
+PASS 30 update/rollback cycles
+PASS uninstall preserves data and shared files
+16 release checks passed.
+Existing compiled unchanged suites re-run: ProductivityTest 19; Conversation18Test 23; RecordingTest and TrackTest passed.
+StenoFox.exe, ReleaseTool.exe, WindowsCheck.exe compiled for x64 .NET Framework 4.8; worker unchanged. Linux host; native Windows checks, DPI, screen reader, DPAPI, audio, updater mutex and long-duration resource soak not executed.
